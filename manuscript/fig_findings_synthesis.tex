@@ -1,0 +1,262 @@
+% Standalone IEEE double-column TikZ synthesis figure for CsBELIEF-Twin
+% Compatible with IEEEtran and the preamble packages already loaded in CsBELIEF_Twin_IEEE_12page_filled.tex
+% (tikz, arrows.meta, shapes.geometric, calc, xcolor, amsmath). No pgfplots required.
+
+\begin{figure*}[t]
+\centering
+\definecolor{synGreen}{HTML}{1B7A2F}
+\definecolor{synBlue}{HTML}{1565C0}
+\definecolor{synPurple}{HTML}{6A2C91}
+\definecolor{synOrange}{HTML}{D95F02}
+\definecolor{synRed}{HTML}{C62828}
+\definecolor{synTeal}{HTML}{00796B}
+\definecolor{synGray}{HTML}{546E7A}
+\definecolor{synBg}{HTML}{F8F9FA}
+\definecolor{synGrid}{HTML}{E0E4E8}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  x=1cm, y=1cm,
+  font=\sffamily\fontsize{7.6}{9.0}\selectfont,
+  >={Stealth[length=2.1mm,width=1.4mm]},
+  panel/.style={draw=black!25, rounded corners=3pt, fill=white, line width=0.6pt},
+  ptitle/.style={font=\sffamily\bfseries\fontsize{8.2}{9.5}\selectfont, anchor=west},
+  axlab/.style={font=\sffamily\fontsize{7.2}{8.4}\selectfont, text=black!80},
+  ticklab/.style={font=\sffamily\fontsize{6.6}{7.6}\selectfont, text=black!70},
+  callout/.style={font=\sffamily\fontsize{6.5}{7.5}\selectfont, inner sep=1.8pt, rounded corners=1.5pt},
+]
+
+% PANEL (a): ACCURACY-CLOSURE PHASE SPACE (Tables IV & VII)
+\draw[panel] (0.0, 5.95) rectangle (8.85, 11.45);
+\node[ptitle] at (0.20, 11.18) {(a) Accuracy--Conservation Phase Space (Zenodo, 5 Seeds)};
+
+\fill[synBg] (1.15, 6.65) rectangle (8.55, 10.65);
+\fill[synGreen!10] (1.15, 6.65) rectangle (2.65, 7.65);
+\fill[synRed!8] (7.10, 9.55) rectangle (8.55, 10.65);
+\fill[synOrange!8] (1.15, 8.10) rectangle (2.95, 9.35);
+\fill[synPurple!8] (5.55, 6.65) rectangle (8.55, 7.80);
+
+\node[callout, text=synGreen!85!black, align=left, anchor=north west] at (1.22, 7.60) {\textbf{Pareto Optimum}};
+\node[callout, text=synRed!85!black, align=center] at (7.82, 10.50) {\textbf{Black-Box Seq.}};
+\node[callout, text=synOrange!85!black, align=left, anchor=north west] at (1.22, 9.30) {Rigid Physics};
+\node[callout, text=synPurple!85!black, align=right, anchor=north east] at (8.50, 7.75) {Unconstrained Graph};
+
+\foreach \xg/\lbl in {1.15/{$-8$}, 3.00/{$-6$}, 4.85/{$-4$}, 6.70/{$-2$}, 8.55/{$0$}} {
+  \draw[synGrid, line width=0.4pt] (\xg, 6.65) -- (\xg, 10.65);
+  \draw[black!55] (\xg, 6.65) -- (\xg, 6.56);
+  \node[ticklab, anchor=north] at (\xg, 6.53) {\lbl};
+}
+\foreach \yg/\lbl in {6.65/{0.8}, 7.65/{1.0}, 8.65/{1.2}, 9.65/{1.4}, 10.65/{1.6}} {
+  \draw[synGrid, line width=0.4pt] (1.15, \yg) -- (8.55, \yg);
+  \draw[black!55] (1.15, \yg) -- (1.06, \yg);
+  \node[ticklab, anchor=east] at (1.03, \yg) {\lbl};
+}
+\draw[black!65, line width=0.7pt] (1.15, 6.65) rectangle (8.55, 10.65);
+\node[axlab] at (4.85, 6.13) {Log Mass-Balance Error $\log_{10} E_{bal}$ (left = exact closure)};
+\node[axlab, rotate=90] at (0.34, 8.65) {CRPS $\downarrow$ (better)};
+
+\draw[synPurple!75, densely dashed, line width=0.8pt, ->] (1.96, 7.11) to[bend left=10] (6.06, 7.37);
+\draw[synPurple!75, densely dashed, line width=0.8pt, ->] (6.30, 7.36) -- (7.40, 7.29);
+\draw[synGray, dotted, line width=0.7pt, ->] (1.95, 8.53) -- (1.81, 7.24);
+\node[callout, fill=white, fill opacity=0.85, text opacity=1, text=synGray!90!black, align=left]
+  at (3.32, 8.18) {$-26.5\%$ CRPS\\$p_{\mathrm{Holm}}\!=\!5.3\!\times\!10^{-26}$};
+\draw[synGray!70, line width=0.45pt] (2.40, 8.05) -- (1.88, 7.92);
+
+\node[callout, fill=white, fill opacity=0.88, text opacity=1, text=synPurple!85!black]
+  at (4.05, 7.48) {$\mathbf{+6.6\text{ orders}}$ closure drift ($p_{\mathrm{Holm}}\!=\!0.98$)};
+
+\foreach \px/\py in {8.26/9.93, 8.21/10.04, 8.41/10.05, 8.23/10.19, 8.23/10.25} {
+  \filldraw[fill=synRed!85, draw=white, line width=0.5pt] (\px, \py) circle (2.2pt);
+}
+\node[callout, fill=white, fill opacity=0.85, text opacity=1, text=synRed!85!black, align=right, anchor=east]
+  at (7.02, 10.06) {GRU-D, Transformer, Mamba-2,\\Neural CDE, Latent ODE\\($p_{\mathrm{Holm}}\!<\!10^{-14}$ vs.\ twin)};
+\draw[synRed!75, line width=0.5pt, ->] (7.04, 10.06) -- (8.10, 10.06);
+
+\node[draw=white, fill=synOrange, minimum size=4.6pt, inner sep=0pt, line width=0.5pt] (hb) at (1.95, 8.66) {};
+\node[callout, anchor=west, text=synOrange!85!black] at (2.10, 8.78) {\textbf{Hier.\ Bayes.\ Comp.} (PICP$_{95}\!=\!0.48$)};
+
+\node[regular polygon, regular polygon sides=3, draw=synPurple, fill=white, minimum size=5.2pt, inner sep=0pt, line width=0.8pt] (ndec) at (6.18, 7.37) {};
+\node[regular polygon, regular polygon sides=3, draw=synPurple, fill=white, minimum size=5.2pt, inner sep=0pt, line width=0.8pt] (nprj) at (7.52, 7.28) {};
+\node[callout, text=synPurple!90!black, anchor=south] at (5.68, 8.32) {No exact decay};
+\draw[synPurple!70, line width=0.45pt, ->] (5.80, 8.32) -- (6.15, 7.50);
+\node[callout, text=synPurple!90!black, anchor=south] at (7.48, 8.32) {No proj.};
+\draw[synPurple!70, line width=0.45pt, ->] (7.48, 8.32) -- (7.52, 7.42);
+
+\node[regular polygon, regular polygon sides=3, draw=white, fill=synPurple, minimum size=6.2pt, inner sep=0pt, line width=0.5pt] (dfg) at (7.86, 7.19) {};
+\node[callout, text=synPurple!90!black, anchor=east] at (7.70, 6.84) {\textbf{Deep Factor Graph}};
+\draw[synPurple!80, line width=0.45pt, ->] (7.68, 6.88) -- (7.82, 7.09);
+
+\fill[synGreen!25] (1.79, 7.07) circle (5.8pt);
+\node[diamond, draw=white, fill=synGreen, minimum size=7.2pt, inner sep=0pt, line width=0.6pt] (twin) at (1.79, 7.07) {};
+\node[callout, text=synGreen!90!black, anchor=west] at (2.02, 6.96) {\textbf{\method{}} ($0.884$, $4.9\!\times\!10^{-8}$)};
+
+\node[callout, draw=black!20, fill=white, text=black!70, align=left, anchor=north east] at (6.80, 9.52)
+  {Deterministic (no CRPS/$E_{bal}$):\\RF/XGB MAE $1.07$--$1.10$; Comp.\ $1.44$};
+
+% PANEL (b): HYBRID INDUCTIVE-BIAS FAILURE MODES (Table VII)
+\draw[panel] (9.35, 5.95) rectangle (18.20, 11.45);
+\node[ptitle] at (9.55, 11.18) {(b) Ablation Failure Geometry: Accuracy vs.\ Uncertainty Inflation};
+
+\fill[synBg] (10.45, 6.65) rectangle (17.85, 10.65);
+
+\foreach \xg/\lbl in {10.89/{$0.00$}, 12.63/{$+0.04$}, 14.37/{$+0.08$}, 16.11/{$+0.12$}, 17.85/{$+0.16$}} {
+  \draw[synGrid, line width=0.4pt] (\xg, 6.65) -- (\xg, 10.65);
+  \draw[black!55] (\xg, 6.65) -- (\xg, 6.56);
+  \node[ticklab, anchor=north] at (\xg, 6.53) {\lbl};
+}
+\foreach \yg/\lbl in {7.08/{$0.0$}, 7.79/{$+0.1$}, 8.51/{$+0.2$}, 9.22/{$+0.3$}, 9.94/{$+0.4$}, 10.65/{$+0.5$}} {
+  \draw[synGrid, line width=0.4pt] (10.45, \yg) -- (17.85, \yg);
+  \draw[black!55] (10.45, \yg) -- (10.36, \yg);
+  \node[ticklab, anchor=east] at (10.33, \yg) {\lbl};
+}
+\draw[black!40, dashed, line width=0.5pt] (10.45, 7.08) -- (17.85, 7.08);
+\draw[black!40, dashed, line width=0.5pt] (10.89, 6.65) -- (10.89, 10.65);
+\draw[black!65, line width=0.7pt] (10.45, 6.65) rectangle (17.85, 10.65);
+\node[axlab] at (14.15, 6.13) {Probabilistic Skill Loss $\Delta\text{CRPS}$ (vs.\ Full \method{})};
+\node[axlab, rotate=90] at (9.66, 8.65) {95\% Interval Width Shift $\Delta\text{MPIW}_{95}$};
+
+\draw[draw=synBlue!45, fill=synBlue!10, rounded corners=8pt, line width=0.6pt]
+  (13.20, 7.48) rectangle (13.88, 8.38);
+
+\draw[synRed!70, line width=0.85pt, ->] (10.97, 7.14) -- (16.18, 10.18);
+\draw[synOrange!80, line width=0.85pt, ->] (10.99, 7.11) -- (16.65, 8.41);
+\draw[synTeal!85, line width=0.85pt, ->] (10.99, 7.12) -- (14.43, 8.49);
+\draw[synPurple!75, line width=0.75pt, ->] (11.01, 7.08) -- (12.60, 7.06);
+
+\fill[synGreen!25] (10.89, 7.08) circle (5.2pt);
+\node[diamond, draw=white, fill=synGreen, minimum size=6.6pt, inner sep=0pt, line width=0.6pt] at (10.89, 7.08) {};
+\node[callout, text=synGreen!90!black, anchor=west] at (10.98, 6.82) {\textbf{Full \method{}} $(0,0)$};
+
+\foreach \px/\py in {13.50/7.71, 13.50/7.72, 13.58/7.75, 13.54/7.88, 13.58/8.19} {
+  \filldraw[fill=synBlue!85, draw=white, line width=0.45pt] (\px, \py) circle (2.1pt);
+}
+\node[callout, fill=white, fill opacity=0.88, text opacity=1, text=synBlue!90!black, align=left, anchor=west]
+  at (10.62, 9.02) {\textbf{5 Secondary Processes}\\Decay, K/NH$_4$, Fungi,\\Veg.\ split, D/P hydro\\($\Delta$MAE $+0.074$--$0.077$)};
+\draw[synBlue!70, line width=0.5pt, ->] (12.85, 8.55) -- (13.35, 8.22);
+
+\filldraw[fill=synTeal, draw=white, line width=0.5pt] (14.54, 8.54) circle (2.7pt);
+\node[callout, fill=white, fill opacity=0.88, text opacity=1, text=synTeal!90!black, align=left, anchor=south]
+  at (14.48, 9.08) {\textbf{No FES Fixation}\\Top single-process loss\\($\Delta$MAE $+0.107$)};
+\draw[synTeal!80, line width=0.5pt, ->] (14.54, 9.08) -- (14.54, 8.66);
+
+\filldraw[fill=synRed, draw=white, line width=0.5pt] (16.28, 10.25) circle (2.8pt);
+\node[callout, fill=synRed!8, draw=synRed!40, text=synRed!90!black, align=right, anchor=east]
+  at (16.05, 10.24) {\textbf{All-Neural (No Physics)}\\Uncertainty explosion\\($\Delta$MPIW $+0.444$, $\Delta$MAE $+0.145$)};
+
+\node[draw=white, fill=synOrange, minimum size=5.4pt, inner sep=0pt, line width=0.5pt] at (16.76, 8.44) {};
+\node[callout, fill=synOrange!8, draw=synOrange!45, text=synOrange!90!black, align=center, anchor=north]
+  at (16.48, 8.05) {\textbf{Physics Only (No Residuals)}\\Rigid-bias failure\\($\Delta$CRPS $+0.135$, $\Delta$MAE $+0.159$)};
+\draw[synOrange!80, line width=0.5pt, ->] (16.66, 8.05) -- (16.75, 8.33);
+
+\node[regular polygon, regular polygon sides=3, draw=white, fill=synPurple, minimum size=5.8pt, inner sep=0pt, line width=0.5pt] at (12.71, 7.06) {};
+\node[callout, text=synPurple!90!black, anchor=west] at (12.88, 6.84) {\textbf{No Proj.} ($E_{bal}\!\to\!0.077$)};
+
+% PANEL (c): 50-YEAR STABILITY VS. EPISTEMIC COVERAGE (Tables III & X)
+\draw[panel] (0.0, 0.0) rectangle (8.85, 5.50);
+\node[ptitle] at (0.20, 5.23) {(c) 50-Year Open-Loop Stability vs.\ Epistemic Coverage Horizon};
+
+\fill[synBg] (1.15, 1.00) rectangle (8.55, 4.78);
+\fill[synBlue!10] (1.15, 1.00) rectangle (2.15, 4.78);
+\draw[synBlue!45, densely dashed, line width=0.6pt] (2.15, 1.00) -- (2.15, 4.78);
+\node[callout, text=synBlue!85!black, rotate=90] at (1.62, 3.00) {Zenodo Window (0--7 yr)};
+
+\fill[synOrange!7] (3.28, 1.72) rectangle (4.28, 4.78);
+\node[callout, text=synOrange!85!black, align=center] at (4.85, 4.55) {Refresh field assays beyond $\sim$15--20 yr};
+\draw[synOrange!75, line width=0.5pt, ->] (3.95, 4.44) -- (3.78, 4.18);
+
+\foreach \yr/\xg in {0/1.15, 10/2.57, 20/4.00, 30/5.42, 40/6.84, 50/8.27} {
+  \draw[synGrid, line width=0.4pt] (\xg, 1.00) -- (\xg, 4.78);
+  \draw[black!55] (\xg, 1.00) -- (\xg, 0.91);
+  \node[ticklab, anchor=north] at (\xg, 0.88) {\yr};
+}
+\foreach \v/\yg in {0.0/1.00, 0.25/1.88, 0.50/2.75, 0.75/3.63, 1.00/4.50} {
+  \draw[synGrid, line width=0.4pt] (1.15, \yg) -- (8.55, \yg);
+  \draw[black!55] (1.15, \yg) -- (1.06, \yg);
+  \node[ticklab, anchor=east] at (1.03, \yg) {\v};
+}
+\draw[black!50, dashed, line width=0.6pt] (1.15, 4.33) -- (8.55, 4.33);
+\node[ticklab, anchor=east] at (8.50, 4.43) {Nominal $0.95$};
+
+\fill[synGreen!14, draw=synGreen!55, rounded corners=2pt, line width=0.55pt]
+  (2.26, 1.12) rectangle (8.44, 1.62);
+\node[callout, text=synGreen!90!black] at (5.35, 1.37)
+  {\textbf{Exact Physical Invariants (10--50 yr):} $E_{bal}\!=\!(4.5\text{--}5.8)\!\times\!10^{-8}$ \;\textbar\; Neg.\ pools $=0.000$};
+
+\draw[synPurple, line width=1.2pt, densely dotted] (2.57, 2.85) -- (5.42, 2.87) -- (8.27, 2.86);
+\foreach \px/\py in {2.57/2.85, 5.42/2.87, 8.27/2.86} {
+  \node[diamond, draw=white, fill=synPurple, minimum size=4.6pt, inner sep=0pt] at (\px, \py) {};
+}
+\node[callout, text=synPurple!90!black, anchor=west] at (5.55, 3.00) {Zenodo CV ($0.53$, bounded)};
+
+\draw[synGreen, line width=1.3pt] (2.57, 4.50) -- (5.42, 3.28) -- (8.27, 3.04);
+\draw[synGreen!70, line width=0.7pt] (5.42, 2.78) -- (5.42, 3.78);
+\draw[synGreen!70, line width=0.7pt] (8.27, 2.40) -- (8.27, 3.68);
+\foreach \px/\py in {2.57/4.50, 5.42/3.28, 8.27/3.04} {
+  \filldraw[fill=synGreen, draw=white, line width=0.5pt] (\px, \py) circle (2.3pt);
+}
+\node[callout, text=synGreen!90!black, anchor=south west] at (2.62, 3.92) {\textbf{Stem PICP$_{95}^\dagger$} ($1.00\!\to\!0.58$)};
+
+\draw[synBlue, line width=1.3pt] (2.57, 3.57) -- (5.42, 2.46) -- (8.27, 2.58);
+\draw[synBlue!70, line width=0.7pt] (2.57, 3.23) -- (2.57, 3.91);
+\draw[synBlue!70, line width=0.7pt] (5.42, 1.80) -- (5.42, 3.12);
+\draw[synBlue!70, line width=0.7pt] (8.27, 1.90) -- (8.27, 3.26);
+\foreach \px/\py in {2.57/3.57, 5.42/2.46, 8.27/2.58} {
+  \node[draw=white, fill=synBlue, minimum size=4.4pt, inner sep=0pt] at (\px, \py) {};
+}
+\node[callout, text=synBlue!90!black, anchor=north east] at (8.20, 2.25) {\textbf{Soil PICP$_{95}^\dagger$} ($0.73\!\to\!0.45$)};
+
+\draw[black!65, line width=0.7pt] (1.15, 1.00) rectangle (8.55, 4.78);
+\node[axlab] at (4.85, 0.45) {Open-Loop Forecast Horizon (years post-deposition)};
+\node[axlab, rotate=90] at (0.34, 2.89) {Coverage (PICP$_{95}^\dagger$) / Posterior CV};
+
+% PANEL (d): COUNTERFACTUALS & FALSIFICATION SCOREBOARD (Sections IX-X)
+\draw[panel] (9.35, 0.0) rectangle (18.20, 5.50);
+\node[ptitle] at (9.55, 5.23) {(d) Physically Closed Counterfactuals \& Identifiability Checks};
+
+\fill[synBg] (13.20, 1.78) rectangle (17.95, 4.80);
+\foreach \pct/\xg in {-20/13.69, -10/14.47, 0/15.25, +10/16.03, +20/16.81} {
+  \draw[synGrid, line width=0.4pt] (\xg, 1.78) -- (\xg, 4.80);
+  \draw[black!55] (\xg, 1.78) -- (\xg, 1.69);
+  \node[ticklab, anchor=north] at (\xg, 1.67) {\pct\%};
+}
+\draw[black!70, line width=0.75pt] (15.25, 1.78) -- (15.25, 4.80);
+\draw[black!65, line width=0.7pt] (13.20, 1.78) rectangle (17.95, 4.80);
+
+\node[ticklab, anchor=east, text=black!85] at (13.12, 4.50) {50\% O-layer removal (wood)};
+\fill[synGreen!85, rounded corners=1pt] (13.72, 4.38) rectangle (15.25, 4.62);
+\node[callout, text=synGreen!90!black, anchor=west] at (15.32, 4.50) {\textbf{$-19.6\%$}};
+
+\node[ticklab, anchor=east, text=black!85] at (13.12, 4.02) {Cedar $\to$ Broadleaf (wood)};
+\fill[synTeal!85, rounded corners=1pt] (13.95, 3.90) rectangle (15.25, 4.14);
+\node[callout, text=synTeal!90!black, anchor=west] at (15.32, 4.02) {\textbf{$-16.7\%$} (litter $+96.7\%$)};
+
+\node[ticklab, anchor=east, text=black!85] at (13.12, 3.54) {K$^+$ enrichment (root)};
+\fill[synGreen!60, rounded corners=1pt] (14.71, 3.42) rectangle (15.25, 3.66);
+\node[callout, text=synGreen!80!black, anchor=west] at (15.32, 3.54) {\textbf{$-6.9\%$}};
+
+\node[ticklab, anchor=east, text=black!85] at (13.12, 3.06) {K$^+$ enrichment (wood)};
+\fill[synGreen!45, rounded corners=1pt] (14.85, 2.94) rectangle (15.25, 3.18);
+\node[callout, text=synGreen!80!black, anchor=west] at (15.32, 3.06) {\textbf{$-5.1\%$}};
+
+\node[ticklab, anchor=east, text=black!85] at (13.12, 2.58) {Extreme storm (dissolved)};
+\fill[synBlue!80, rounded corners=1pt] (15.25, 2.46) rectangle (16.42, 2.70);
+\node[callout, text=synBlue!90!black, anchor=west] at (16.46, 2.58) {\textbf{$+15.0\%$}};
+
+\node[ticklab, anchor=east, text=black!85] at (13.12, 2.10) {Extreme storm (particulate)};
+\fill[synOrange!90, rounded corners=1pt] (15.25, 1.98) rectangle (17.07, 2.22);
+\node[callout, text=synOrange!90!black, anchor=west] at (17.10, 2.10) {\textbf{$+23.3\%$}};
+
+\node[axlab] at (15.58, 1.28) {Relative Counterfactual Shift ($E_{bal}\!=\!4.9\!\times\!10^{-8}$)};
+
+\draw[draw=black!20, fill=synBg, rounded corners=2pt, line width=0.5pt] (9.55, 0.22) rectangle (18.00, 1.00);
+\node[callout, text=black!85, align=center] at (10.60, 0.61) {\textbf{BP Convergence}\\{\color{synGreen}\textbf{98.6\%}} (test)};
+\draw[black!15] (11.65, 0.32) -- (11.65, 0.90);
+\node[callout, text=black!85, align=center] at (12.75, 0.61) {\textbf{$^{134}$Cs/$^{137}$Cs Ratio}\\{\color{synGreen}\textbf{0.079}} log-MAE};
+\draw[black!15] (13.85, 0.32) -- (13.85, 0.90);
+\node[callout, text=black!85, align=center] at (14.95, 0.61) {\textbf{FES--Uptake $|r|$}\\{\color{synGreen}\textbf{$\le 0.056$}} (Pass)};
+\draw[black!15] (16.05, 0.32) -- (16.05, 0.90);
+\node[callout, text=black!85, align=center] at (17.02, 0.61) {\textbf{HW/SW Species}\\{\color{synGreen}\textbf{0.323 vs.\ 0.243}}};
+
+\end{tikzpicture}}%
+\caption{Cross-experiment synthesis of \method{} findings beyond single-table comparisons. (a)~Accuracy--conservation phase space merging Tables~\ref{tab:main} and~\ref{tab:ablation}. (b)~2D ablation geometry (Table~\ref{tab:ablation}) distinguishing uncertainty explosion, rigid bias, dominant geochemical control (FES fixation), and unphysical overconfidence. (c)~50-year open-loop stability versus epistemic coverage (Table~\ref{tab:long}). (d)~Physically closed Forest~4.0 counterfactual responses alongside inference, cross-isotope, identifiability, and species-falsification diagnostics.}
+\label{fig:findings_synthesis}
+\end{figure*}

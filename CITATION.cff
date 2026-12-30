@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+title: "CsBELIEF-Twin: A Decay-Aware Deep Factor-Graph Digital Twin with Neural Belief Propagation for Forest Radiocesium Cycling"
+message: "If you use CsBELIEF-Twin or this replicability package, please cite the paper and repository below."
+type: software
+authors:
+  - family-names: Damasevicius
+    given-names: Robertas
+    email: robertas.damasevicius@ktu.lt
+    affiliation: "Office of Research and Development, Asia University, Taichung, Taiwan; Centre of Real Time Computer Systems, Kaunas University of Technology, Kaunas, Lithuania"
+  - family-names: Maskeliunas
+    given-names: Rytis
+    affiliation: "Centre of Real Time Computer Systems, Kaunas University of Technology, Kaunas, Lithuania"
+keywords:
+  - cesium-137
+  - forest radioecology
+  - forest digital twin
+  - factor graph
+  - neural belief propagation
+  - radioactive decay
+  - Forest 4.0
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-30"
+references:
+  - type: dataset
+    title: "Database of radiocesium in forest ecosystems in Fukushima"
+    authors:
+      - family-names: Hashimoto
+        given-names: Shoji
+    year: 2020
+    doi: 10.5281/zenodo.4268843

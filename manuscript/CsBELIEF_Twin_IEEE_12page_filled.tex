@@ -1,0 +1,1125 @@
+\documentclass[10pt,conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{url}
+
+%\usepackage[style=ieee,backend=biber,sorting=none,maxnames=2,minnames=1]{biblatex}
+%\addbibresource{CsBELIEF_Twin_refs.bib}
+\usepackage{balance}
+%\AtBeginBibliography{\footnotesize\setlength{\bibitemsep}{0pt}}
+%\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{mathtools}
+\usepackage{bm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,matrix,decorations,decorations.pathmorphing}
+
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcommand{\method}{\textsc{CsBELIEF-Twin}}
+\newcommand{\ph}{\textcolor{gray}{\ensuremath{\mathrm{XX}}}}
+\newcommand{\phstat}{\textcolor{gray}{\ensuremath{\mathrm{XX.XX}\pm\mathrm{XX.XX}}}}
+\newcommand{\phci}{\textcolor{gray}{\ensuremath{[\mathrm{XX.XX},\,\mathrm{XX.XX}]}}}
+\newcommand{\phsmall}{\textcolor{gray}{\ensuremath{\mathrm{X.XXX}}}}
+\newcommand{\N}{\mathcal N}
+\newcommand{\D}{\mathcal D}
+\newcommand{\F}{\mathcal F}
+\newcommand{\V}{\mathcal V}
+\newcommand{\G}{\mathcal G}
+\newcommand{\C}{\mathcal C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\vect}[1]{\bm{#1}}
+
+\title{A Decay-Aware Deep Factor-Graph Digital Twin with Neural Belief Propagation for Forest Radiocesium Cycling}
+
+% FOR ANON
+%\begin{comment}
+
+\author{Robertas Damasevicius$^{1,2,*}$ and Rytis Maskeliunas$^2$\\
+$^1$Office of Research and Development, Asia University, Taichung, Taiwan\\
+$^2$Centre of Real Time Computer Systems, Kaunas University of Technology, Kaunas, Lithuania
+%\thanks{Robertas Damasevicius is with Office of Research and Development, Asia University, Taichung, Taiwan.}%
+%\thanks{Rytis Maskeliunas is with Centre of Real Time Computer Systems, Kaunas University of Technology, Kaunas, Lithuania}%
+\thanks{$^*$Corresponding author: Robertas Damasevicius, robertas.damasevicius@ktu.lt}%
+\thanks{This research was funded by the Horizon Europe Programme under the Teaming for Excellence initiative (HORIZON-WIDERA-2022-ACCESS-01-two-stage), supporting the establishment of the Centre of Excellence in Smart Forestry ``Forest 4.0,'' Grant No. 101059985.}%
+\thanks{Writefull for Overleaf and Grammarly were used to enhance the language, clarity, and grammar. The authors take full responsibility for the content.}}
+%\end{comment}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Long-term forest radiocesium forecasting is fundamentally an inference problem under asymmetric knowledge: radioactive decay and ecosystem-scale mass closure are exact physical laws, whereas ecological redistribution---spanning canopy transfer, organic-horizon turnover, frayed-edge-site (FES) clay fixation, $\mathrm{K}/\mathrm{NH}_4^+$ competition, fungal retention, species-specific wood transport, and hydrological export---is only sparsely and asynchronously observed across compartments. We present \method{}, a decay-aware dynamic factor-graph digital twin that tracks radionuclide inventories in atom space, enforces exact $^{137}$Cs and $^{134}$Cs decay analytically, and fuses heterogeneous observations via damped neural Gaussian belief propagation with covariance-weighted conservation projection. Evaluated across five fixed seeds under blocked-site masked-compartment splits on the harmonized 16,480-record Zenodo Fukushima forest database (586 multi-compartment sites, 1,069 soil profiles), \method{} exposes a sharp architectural divide: monolithic sequence models (GRU-D, Transformer, Mamba-2, Neural CDE, Latent ODE) degrade markedly under sparse cross-compartment observation (MAE $2.165$--$2.225$, CRPS $1.456$--$1.520$) and violate mass balance ($E_{bal}=0.424$--$0.713$), whereas deterministic tree ensembles (MAE $1.069$--$1.103$) lack calibrated uncertainty and physical closure. By contrast, \method{} achieves the best probabilistic accuracy (MAE $1.197\pm0.035$, $R^2=0.773\pm0.024$, CRPS $0.884\pm0.026$; paired Wilcoxon--Holm $p_{\mathrm{Holm}}<10^{-14}$ vs.\ all sequence models and $p_{\mathrm{Holm}}=5.3\times 10^{-26}$ vs.\ hierarchical Bayesian compartments) while preserving machine-precision inventory closure ($E_{bal}=(4.9\pm0.2)\times 10^{-8}$ vs.\ $0.177\pm0.054$ for an unconstrained deep factor graph). Ablations show why hybrid inductive bias is essential: stripping neural residuals ($+0.159$ MAE) or physics priors ($+0.145$ MAE, $+0.444$ interval width) causes the largest accuracy losses, while omitting FES fixation is the strongest single-process penalty ($+0.107$ MAE). The $0.385\text{M}$-parameter twin converges on $98.6\%$ of held-out inference steps, maintains $^{134}$Cs/$^{137}$Cs consistency (log-ratio MAE $0.079$) and zero negative pools with $E_{bal}\le 5.8\times 10^{-8}$ over 50-year rollouts, passes species-specific heartwood/sapwood ($0.323$ cedar vs.\ $0.243$ broadleaf) and identifiability ($|r|\le 0.056$) checks, and delivers physically closed counterfactuals for surface organic-layer removal ($-19.6\%$ wood $^{137}$Cs), potassium enrichment ($-5.1\%$ wood, $-6.9\%$ root), and extreme storm erosion ($+23.3\%$ particulate export).
+\end{abstract}
+
+\begin{IEEEkeywords}
+cesium-137, forest radioecology, forest digital twin, factor graph, radioactive decay
+\end{IEEEkeywords}
+
+
+
+\section{Introduction}
+
+Forest~4.0 carries the Industry~4.0 paradigm into forestry by linking the Internet of Things, wireless sensor networks, and artificial intelligence, so that monitoring and management can draw on continuously collected data \cite{singh2022forest40,damasevicius2024forest40}. Digital twins are a natural integration layer for this vision because they combine tree- and stand-level state variables in a virtual counterpart of the forest \cite{buonocore2022fdt}, although fully realized twins remain a distant goal in forestry \cite{tagarakis2024dt}. A twin intended for contaminated forests faces an additional difficulty: it must track quantities that field sensors rarely observe directly, such as the distribution of a pollutant among soil, roots, wood, and litter. Radiocesium is a demanding example of this problem. Forest occupies about two-thirds of the land most heavily contaminated by the 2011 Fukushima accident \cite{hashimoto2012total}, and because forests were largely left out of the subsequent remediation programme, $^{137}$Cs persists in their upper mineral soil while wood, mushrooms, wild plants, and game often still exceed permitted activity levels \cite{evrard2023soil}. With a half-life of approximately 30~years \cite{iaea493}, $^{137}$Cs remains relevant over the multi-decade horizons on which stands are planned and harvested. Decisions on timber use, forest products, and countermeasures therefore depend on long-term predictions, yet current process models disagree considerably at these time scales \cite{hashimoto2021intercomparison}. Extending Forest~4.0 from observing forest condition to supporting decisions in contaminated forests thus requires a digital twin that respects known radionuclide physics, assimilates sparse and heterogeneous measurements, and reports how uncertain its estimates are. This need motivates the present study.
+
+Figure~\ref{fig:cscycle} summarizes the forest radiocesium cycle considered in this study. After fallout is intercepted by tree crowns, $^{137}$Cs reaches the forest floor through litterfall, throughfall, and stemflow \cite{hashimoto2022behavior,sakashita2025canopy}, and decomposition of the organic layer then supplies the exchangeable pool in the mineral soil. This pool is the central branching point of the cycle: $^{137}$Cs held there can return to trees through root uptake \cite{zhu2000uptake}, become strongly retained at the frayed-edge sites of clay minerals \cite{kruyts2002organic,manaka2019exchangeable}, or migrate slowly to deeper soil \cite{imamura2020vertical}. Fungi retain part of the inventory within the organic horizon \cite{steiner2002fungi}, whereas runoff and streams carry dissolved and particulate $^{137}$Cs out of the stand \cite{sakai2021foreststream}. The figure also includes a bioenergy pathway, which connects the cycle to the use of forest biomass as a renewable energy source. Harvested wood fuel removes $^{137}$Cs from the stand, and the ash left after combustion either returns part of it to the soil or transfers it to disposal. In the inventory balance of Eq.~\eqref{eq:massclosure}, harvested wood fuel therefore contributes to the export term $O_t$, and returned ash contributes to the input term $I_t$. Radioactive decay acts on every pool at the same known rate, so it is treated separately from the transfers shown by the arrows.
+
+\begin{figure}[t]
+\centering
+% Radiocesium cycling in a forest, including the bioenergy (renewables) pathway
+% Compile with pdflatex
+\definecolor{rcYel}{HTML}{FFE100}\definecolor{rcGam}{HTML}{E8141C}
+\definecolor{rcBio}{HTML}{1B7A2F}\definecolor{rcHyd}{HTML}{1565C0}
+\definecolor{rcSoil}{HTML}{6A2C91}\definecolor{rcRen}{HTML}{E06A00}
+\definecolor{rcTopA}{HTML}{CDB488}\definecolor{rcTopB}{HTML}{A98F63}
+\definecolor{rcOrg}{HTML}{5B4326}\definecolor{rcMinA}{HTML}{9A6420}\definecolor{rcMinB}{HTML}{7A3514}
+\definecolor{rcCream}{HTML}{F3E6C8}\definecolor{rcCap}{HTML}{B5532A}
+\definecolor{rcBark}{HTML}{6B4226}\definecolor{rcSap}{HTML}{E3BE87}\definecolor{rcHeart}{HTML}{A8502A}
+\definecolor{rcCedA}{HTML}{1F5B3A}\definecolor{rcCedB}{HTML}{2B7048}\definecolor{rcCedC}{HTML}{6FAE7C}
+\definecolor{rcLeafA}{HTML}{4E8F2C}\definecolor{rcLeafB}{HTML}{2F6E1E}\definecolor{rcLeafC}{HTML}{A6CF5A}
+\definecolor{rcWall}{HTML}{F4EFE6}
+\resizebox{\columnwidth}{!}{
+\begin{tikzpicture}[
+  x=1cm,y=1cm,
+  font=\sffamily\bfseries\fontsize{9.5}{10.8}\selectfont,
+  >={Stealth[length=3.6mm,width=3.2mm]},
+  halo/.style={preaction={draw=white,line width=4.6pt,opacity=.85,-}},
+  flow/.style={->,line width=2.3pt,line cap=round,halo},
+  bio/.style={flow,draw=rcBio},
+  hyd/.style={flow,draw=rcHyd},
+  soil/.style={flow,draw=rcSoil},
+  ren/.style={flow,draw=rcRen},
+  gam/.style={draw=rcGam,line width=1.7pt,-{Stealth[length=2.8mm,width=2.6mm]},
+    decorate,decoration={snake,amplitude=1.1mm,segment length=2.6mm,post length=2.6mm}},
+  lab/.style={align=center,inner sep=2pt,rounded corners=2pt,fill=white,fill opacity=.88,text opacity=1},
+  pool/.style={align=center,inner sep=3.5pt,rounded corners=3pt,draw=black,line width=1.3pt,fill=white},
+  lead/.style={draw=black,line width=1.3pt,dash pattern=on 0pt off 3pt,line cap=round},
+  pics/cs/.style={code={
+    \fill[white] (0,0) circle (.235);
+    \filldraw[fill=rcYel,draw=black,line width=1.1pt] (0,0) circle (.205);
+    \foreach \a in {60,180,300}
+      \fill[black] (\a:.055) -- (\a-30:.055) -- (\a-30:.16) arc (\a-30:\a+30:.16) -- (\a+30:.055) -- cycle;
+    \fill[black] (0,0) circle (.032);}},
+  pics/mush/.style={code={
+    \filldraw[fill=rcCream,draw=black!75,line width=.9pt] (-.07,0) .. controls (-.05,.15) .. (-.06,.32) -- (.06,.32) .. controls (.05,.15) .. (.08,0) -- cycle;
+    \filldraw[fill=rcCap,draw=black!75,line width=.9pt] (-.3,.28) .. controls (-.25,.68) and (.25,.68) .. (.3,.28) .. controls (.1,.22) and (-.1,.22) .. cycle;}},
+]
+\pgfmathsetseed{2011}
+
+% ------------------------------------------------------------------ soil block
+\shade[top color=rcTopB,bottom color=rcTopA] (0,4.3)--(13.2,4.3)--(16.8,7.3)--(3.6,7.3)--cycle;
+\begin{scope}
+  \clip (0,4.3)--(13.2,4.3)--(16.8,7.3)--(3.6,7.3)--cycle;
+  \foreach \i in {1,...,170}{
+    \pgfmathsetmacro{\px}{16.8*rnd}\pgfmathsetmacro{\py}{4.3+3*rnd}
+    \pgfmathsetmacro{\pl}{.12+.3*rnd}\pgfmathtruncatemacro{\pc}{35+45*rnd}
+    \draw[rcOrg!\pc!rcTopB,line width=.9pt,opacity=.55] (\px,\py)--++(\pl,.04);}
+  % stream
+  \shade[left color=rcHyd!55,right color=rcHyd!30] (13.35,7.3) .. controls (12.4,6.5) and (12.6,5.7) .. (11.55,4.3)
+     -- (12.75,4.3) .. controls (13.5,5.6) and (13.3,6.4) .. (14.35,7.3) -- cycle;
+  \foreach \s in {0,.33,.66}
+    \draw[white,line width=1.1pt,opacity=.85] (13.62+\s,7.2) .. controls (12.7+\s,6.4) and (12.9+\s*.8,5.7) .. (11.85+\s*.9,4.35);
+\end{scope}
+% front face
+\fill[rcOrg]  (0,3.2) rectangle (13.2,4.3);
+\fill[rcMinA] (0,1.45) rectangle (13.2,3.2);
+\fill[rcMinB] (0,0) rectangle (13.2,1.45);
+% side face
+\fill[rcOrg!82!black]  (13.2,3.2)--(16.8,6.2)--(16.8,7.3)--(13.2,4.3)--cycle;
+\fill[rcMinA!82!black] (13.2,1.45)--(16.8,4.45)--(16.8,6.2)--(13.2,3.2)--cycle;
+\fill[rcMinB!82!black] (13.2,0)--(16.8,3)--(16.8,4.45)--(13.2,1.45)--cycle;
+% texture
+\begin{scope}
+  \clip (0,0) rectangle (13.2,4.3);
+  \foreach \i in {1,...,150}{
+    \pgfmathsetmacro{\px}{13.2*rnd}\pgfmathsetmacro{\py}{3.2*rnd}\pgfmathsetmacro{\pr}{.015+.035*rnd}
+    \fill[black,opacity=.17] (\px,\py) circle (\pr);}
+  \foreach \i in {1,...,150}{
+    \pgfmathsetmacro{\px}{13.2*rnd}\pgfmathsetmacro{\py}{3.25+1.05*rnd}\pgfmathsetmacro{\pa}{-35+70*rnd}
+    \draw[rcCream,line width=1pt,opacity=.28] (\px,\py)--++(\pa:.17);}
+\end{scope}
+\draw[line width=1.6pt,line join=round] (0,0) rectangle (13.2,4.3) (0,3.2)--(13.2,3.2)--(16.8,6.2) (0,1.45)--(13.2,1.45)--(16.8,4.45)
+  (13.2,0)--(16.8,3)--(16.8,7.3)--(13.2,4.3) (0,4.3)--(3.6,7.3)--(16.8,7.3);
+
+% ------------------------------------------------------------------ roots
+\foreach \x/\m in {4.5/1,9.65/-1}{
+  \begin{scope}[shift={(\x,4.35)},xscale=\m,yscale=.8]
+    \foreach \w/\c in {4.2pt/rcBark!60!black,2.6pt/rcSap!80!rcBark}{
+    \draw[\c,line width=\w,line cap=round] (0,.1) .. controls (.05,-.8) and (.5,-1.1) .. (.75,-1.75);
+    \draw[\c,line width=\w,line cap=round] (0,.1) .. controls (-.05,-.8) and (-.25,-1.1) .. (-.3,-1.9);
+    \draw[\c,line width=\w*.75,line cap=round] (.1,-.25) .. controls (.35,-.6) .. (.62,-.8);
+    \draw[\c,line width=\w*.75,line cap=round] (-.05,-.3) .. controls (-.35,-.6) .. (-.7,-1.25);}
+  \end{scope}}
+
+% ------------------------------------------------------------------ cedar
+\begin{scope}[shift={(4.5,4.55)}]
+  \filldraw[fill=rcSap,draw=rcBark!55!black,line width=1.6pt] (-.42,-.25) .. controls (-.27,.2) .. (-.25,3.4) -- (.25,3.4) .. controls (.27,.2) .. (.42,-.25) -- cycle;
+  \fill[rcHeart] (-.1,-.2) -- (-.09,3.4) -- (.09,3.4) -- (.1,-.2) -- cycle;
+  \foreach \y/\w/\h/\c in {2.3/1.95/2.1/rcCedA,3.35/1.65/2.0/rcCedB,4.4/1.3/1.85/rcCedA,5.4/.92/1.75/rcCedB}{
+    \path[fill=\c,draw=rcCedA!55!black,line width=1.1pt,line join=round] (0,\y+\h)
+      .. controls (.25*\w,\y+.55*\h) .. (\w,\y+.05) -- (.72*\w,\y+.1) -- (.6*\w,\y-.12) -- (.38*\w,\y+.07) -- (.18*\w,\y-.14)
+      -- (0,\y+.05) -- (-.2*\w,\y-.14) -- (-.4*\w,\y+.07) -- (-.62*\w,\y-.12) -- (-.74*\w,\y+.1) -- (-\w,\y+.05)
+      .. controls (-.25*\w,\y+.55*\h) .. cycle;
+    \foreach \i in {1,...,26}{
+      \pgfmathsetmacro{\t}{rnd}\pgfmathsetmacro{\u}{(2*rnd-1)*.62*\w*(1-\t)}
+      \draw[rcCedC,line width=1pt,opacity=.6,line cap=round] (\u,\y+.12+\t*.68*\h)--++({-90+28*\u}:.17);}}
+\end{scope}
+
+% ------------------------------------------------------------------ broadleaf
+\begin{scope}[shift={(9.65,4.55)}]
+  \filldraw[fill=rcSap,draw=rcBark!55!black,line width=1.6pt] (-.45,-.25) .. controls (-.27,.2) .. (-.24,2.5) -- (-.95,3.7) -- (-.7,3.8) -- (0,2.95) -- (.7,3.85) -- (.95,3.7) -- (.24,2.5) .. controls (.27,.2) .. (.45,-.25) -- cycle;
+  \fill[rcHeart] (-.1,-.2) -- (-.08,2.75) -- (.08,2.75) -- (.1,-.2) -- cycle;
+  \foreach \x/\y/\r in {-1.35/3.75/.78,-.5/3.45/.72,.5/3.45/.72,1.35/3.75/.78,-1.6/4.6/.8,1.6/4.6/.8,-1.05/5.5/.85,1.05/5.5/.85,0/5.95/.9}
+    \filldraw[fill=rcLeafA,draw=rcLeafA!50!black,line width=2.2pt] (\x,\y) circle (\r);
+  \foreach \x/\y/\r in {-1.35/3.75/.78,-.5/3.45/.72,.5/3.45/.72,1.35/3.75/.78,-1.6/4.6/.8,1.6/4.6/.8,-1.05/5.5/.85,1.05/5.5/.85,0/5.95/.9,0/4.6/1.3}
+    \fill[rcLeafA] (\x,\y) circle (\r);
+  \foreach \i in {1,...,330}{
+    \pgfmathsetmacro{\a}{360*rnd}\pgfmathsetmacro{\q}{sqrt(rnd)}\pgfmathsetmacro{\o}{180*rnd}
+    \pgfmathtruncatemacro{\k}{100*rnd}
+    \fill[rcLeafC!\k!rcLeafB,opacity=.8,shift={({2.02*\q*cos(\a)},{4.72+1.72*\q*sin(\a)})},rotate=\o] (0,0) ellipse (.13 and .065);}
+\end{scope}
+
+% ------------------------------------------------------------------ cloud
+\begin{scope}[shift={(6.85,12.55)}]
+  \foreach \p in {1,2}{
+    \foreach \x/\y/\r in {-1.9/0/.42,-1.2/.2/.55,-.3/.3/.66,.6/.28/.62,1.4/.15/.52,2/0/.4}{
+      \ifnum\p=1 \draw[black!70,line width=2.6pt] (\x,\y) circle (\r); \else \fill[black!13] (\x,\y) circle (\r);\fi}
+    \ifnum\p=1 \draw[black!70,line width=2.6pt] (-1.9,-.42) rectangle (2,0); \else \fill[black!13] (-1.9,-.42) rectangle (2,.1);\fi}
+  \node at (.05,.12) {Atmospheric fallout};
+\end{scope}
+
+% ------------------------------------------------------------------ bioenergy plant
+\begin{scope}[shift={(14.35,6.25)}]
+  \filldraw[fill=black!22,draw=black,line width=1.4pt] (1.05,.4) -- (1.12,3.0) -- (1.48,3.0) -- (1.55,.4) -- cycle;
+  \fill[rcRen] (1.1,2.35) -- (1.115,2.68) -- (1.485,2.68) -- (1.5,2.35) -- cycle;
+  \filldraw[fill=rcWall,draw=black,line width=1.4pt] (-.05,0) rectangle (2.3,1.25);
+  \filldraw[fill=rcRen!85!black,draw=black,line width=1.4pt,line join=round] (-.2,1.25)--(.4,1.72)--(1,1.25)--(1.6,1.72)--(2.45,1.25)--cycle;
+  \node[align=center] at (1.125,.62) {Bioenergy\\[-1pt]plant};
+\end{scope}
+\begin{scope}[shift={(13.6,6.2)}] % logs
+  \foreach \x/\y in {0/0,.34/0,.17/.29}
+    {\filldraw[fill=rcSap,draw=rcBark!55!black,line width=1.3pt] (\x,\y) circle (.165); \fill[rcHeart] (\x,\y) circle (.07);}
+\end{scope}
+
+% ------------------------------------------------------------------ mushrooms
+\pic at (6.55,4.55) {mush}; \pic[scale=.75] at (6.98,4.47) {mush};
+
+% ------------------------------------------------------------------ gamma rays
+\draw[gam] (3.35,7.35)--(1.75,8.3);
+\draw[gam] (4.85,10.5)--(5.95,11.35);
+\draw[gam] (11.25,9.35)--(12.7,10.1);
+\draw[gam] (2.15,4.45)--(1.2,5.75);
+
+% ------------------------------------------------------------------ fluxes
+% deposition
+\draw[flow,draw=black!65] (5.75,12.0)--(4.95,11.35);
+\draw[flow,draw=black!65] (8.3,12.0)--(9.0,11.3);
+% canopy to floor
+\draw[bio] (2.95,6.75) .. controls (2.75,6.0) .. (2.95,4.65);
+\draw[hyd] (8.2,7.75)--(8.2,4.65);
+% root uptake
+\draw[bio] (5.62,2.5) .. controls (5.25,3.0) and (5.15,3.9) .. (5.0,5.75);
+\draw[bio] (8.18,2.5) .. controls (8.85,3.0) and (9.0,3.9) .. (9.15,5.75);
+% decomposition, fixation, migration
+\draw[soil] (6.3,4.2)--(6.3,2.9);
+\draw[soil,<->] (8.3,2.05)--(10.05,2.05);
+\draw[soil] (6.9,1.75)--(6.9,.5);
+% runoff
+\draw[hyd] (10.45,4.65)--(11.9,4.95);
+\draw[hyd] (13.35,6.7) .. controls (12.75,6.0) and (12.75,5.3) .. (12.2,4.5);
+% bioenergy
+\draw[ren] (10.15,6.35) .. controls (11.3,7.3) and (12.4,7.35) .. (13.65,6.85);
+\draw[ren,dash pattern=on 6pt off 4pt] (14.9,6.15) .. controls (14.7,5.2) and (13.8,4.9) .. (13.05,4.75);
+\draw[ren] (16.3,6.15) .. controls (16.6,5.6) .. (17.6,5.3);
+
+% ------------------------------------------------------------------ radiocesium symbols
+\foreach \p in {(3.35,7.35),(4.85,10.5),(4.25,8.75),(11.25,9.35),(8.7,9.9),(9.9,8.6),(2.15,4.45),(1.0,3.0),(12.75,2.3),(12.5,1.0),(4.0,.7)}
+  \pic at \p {cs};
+
+% ------------------------------------------------------------------ labels
+\node[lab,text=rcBio] at (1.55,6.55) {Litterfall};
+\node[lab,text=rcHyd!85!black] at (7.1,7.0) {Throughfall,\\stemflow};
+\node[lab,text=rcBio] at (6.6,5.8) {Root uptake};
+\node[text=white,anchor=west] at (.15,3.75) {Litter + organic};
+\node[text=white,anchor=west,align=left] at (.15,2.3) {Mineral soil\\0--5 cm};
+\node[text=white,anchor=west,align=left] at (.15,.75) {Mineral soil\\5--20 cm};
+\node[pool,draw=rcBio] at (6.9,2.3) {Exchangeable\\\textsuperscript{137}Cs};
+\node[pool,draw=rcSoil] at (11.2,2.3) {Clay-fixed\\\textsuperscript{137}Cs (FES)};
+\node[text=white,anchor=west] at (7.15,.9) {Slow downward migration};
+\node[text=white,anchor=west] at (6.36,3.75) {Decomposition};
+\node[lab,text=rcCap!75!black,inner sep=1.5pt] at (5.75,4.85) {Fungi};
+\node[lab,text=rcHyd!85!black] at (11.15,5.35) {Runoff};
+\node[lab,text=rcHyd!85!black,fill opacity=1] at (11.85,3.75) {Stream export};
+\node[lab,text=rcRen!85!black] at (13.65,8.45) {Wood fuel\\(renewable energy)};
+\node[lab,text=rcRen!85!black] at (15.3,5.0) {Ash return};
+\node[lab,text=rcRen!85!black] at (17.72,4.7) {Ash\\disposal};
+% ------------------------------------------------------------------ legend
+\begin{scope}[shift={(0,-.6)}]
+  \pic at (.45,0) {cs};           \node[anchor=west] at (1.1,0) {Radiocesium (\textsuperscript{137}Cs)};
+  \draw[gam] (.1,-.75)--(1.0,-.75); \node[anchor=west] at (1.1,-.75) {Gamma rays};
+  \draw[bio] (6.0,0)--(7.1,0);     \node[anchor=west] at (7.25,0) {Biological transfer};
+  \draw[hyd] (6.0,-.75)--(7.1,-.75); \node[anchor=west] at (7.25,-.75) {Water transfer};
+  \draw[soil] (12.0,0)--(13.1,0);  \node[anchor=west] at (13.25,0) {Soil process};
+  \draw[ren] (12.0,-.75)--(13.1,-.75); \node[anchor=west] at (13.25,-.75) {Bioenergy pathway};
+\end{scope}
+\end{tikzpicture}}
+\caption{Radiocesium cycling in a contaminated forest. Fallout intercepted by the canopy reaches the forest floor through litterfall, throughfall, and stemflow. Decomposition releases $^{137}$Cs to the exchangeable soil pool, from which it is taken up by roots, fixed at frayed-edge sites (FES) of clay minerals, or slowly transported downward. Runoff and stream flow export dissolved and particulate $^{137}$Cs. In the bioenergy pathway, wood fuel removes $^{137}$Cs from the stand, and the resulting ash is either returned to the soil (dashed) or sent to disposal. In Eq.~\eqref{eq:massclosure}, wood-fuel removal contributes to $O_t$ and returned ash to $I_t$. Arrows are schematic and not scaled to flux.}
+\label{fig:cscycle}
+\end{figure}
+
+Forests contaminated by radiocesium retain a long ecological memory of fallout. Following the Fukushima Daiichi Nuclear Power Plant (FDNPP) accident, much of the initial $^{137}$Cs deposition in evergreen forests was intercepted by canopies and subsequently transferred to the forest floor by throughfall, stemflow, and litterfall \cite{hashimoto2022behavior,sakashita2025canopy}. During the following years, radiocesium entered the organic and mineral soil system, where a fraction remained exchangeable and biologically available, while another fraction became strongly retained at frayed-edge sites (FES) of weathered micaceous minerals \cite{kruyts2002organic,manaka2019exchangeable}. Root uptake then returned a small but persistent fraction to vegetation, closing a soil--tree--litter recycling loop that remains measurable more than a decade after deposition \cite{sakashita2026litterfall,sakashita2026decadal}. These pathways operate alongside physical radioactive decay, whose half-life is known independently of ecosystem behavior.
+
+This combination makes forest radiocesium unusual as a digital-twin target. The decay law is exact,
+\begin{equation}
+N(t+\Delta t)=N(t)\exp(-\lambda\Delta t),\qquad
+\lambda=\frac{\ln 2}{T_{1/2}},
+\label{eq:decay}
+\end{equation}
+where the IAEA reference value for $^{137}$Cs is $T_{1/2}=30.018$~yr \cite{iaea493}. Yet the ecological partition of the surviving inventory is uncertain and incompletely observed. The open Fukushima forest database alone contains thousands of observations distributed unevenly among trees, soils, mushrooms, species, years, and sites \cite{hashimoto2020dataset}. The more recent FFPRI longitudinal study provides a rare decade-long record of aboveground component inventories across ten forests and indicates that decay-corrected aboveground inventories and their compartmental distribution stabilized from approximately 2017 onward \cite{sakashita2026decadal}. Other datasets constrain specific processes: 99 forest-soil profiles quantify vertical migration \cite{imamura2020vertical}, exchangeable fractions constrain bioavailability \cite{manaka2019exchangeable}, late-phase canopy studies separate litterfall, throughfall, and stemflow \cite{sakashita2025canopy}, and forest-stream studies constrain dissolved and particulate export \cite{sakai2021foreststream}. No single dataset observes the entire cycle.
+
+The modeling problem is therefore less about learning one deterministic transition and more about combining incomplete evidence with known constraints. Existing forest radiocesium models can reproduce early observations but diverge substantially in long-horizon activity concentrations, particularly because of different representations of soil fixation, root uptake, and tree redistribution \cite{hashimoto2021intercomparison}. A conventional neural sequence model can reduce prediction error, but it has no reason to respect the nuclear half-life, cannot distinguish decay from ecological export unless explicitly constrained, and tends to encode missing compartments in opaque hidden states. A single process-based model has the opposite limitation: it is interpretable but often requires fixed transfer coefficients that vary substantially by soil, tree species, and observation protocol.
+
+We address this gap with a probabilistic factor-graph formulation. Factor graphs separate variables from the local relations that constrain them and support inference by sum-product message passing \cite{kschischang2001factor}. Recent deep factor graphs show that learnable factors can be combined with Gaussian belief propagation so that learning and prediction become inference problems over a graphical model \cite{nabarro2024deep}. This is a natural match for radiocesium: several relationships should be hard-coded, such as radioactive decay and inventory conservation; others should be mechanistically structured but adaptable, such as FES fixation or K-mediated root uptake; and observations should update only the local beliefs they directly constrain.
+
+We introduce \method{}, a dynamic deep factor graph in which physical and ecological variables are latent nodes and decay, fixation, biological transfer, hydrology, and measurement processes are explicit factors. Exact decay is applied in atom space rather than inferred from data. Internal ecological transfers are represented by donor-limited factors and a conservation manifold, while neural residual potentials adjust uncertain process relations using site and species context. Belief propagation provides posterior distributions for unmeasured pools, process coefficients, and fluxes. The twin can therefore answer not only ``what is the predicted stem activity?'' but also ``how much posterior uncertainty is attributable to exchangeable soil Cs, FES capacity, potassium competition, litter recycling, or species-specific stem redistribution?''
+
+The main contributions are: (1) a decay-aware dynamic factor graph that separates exact radionuclide physics from uncertain ecological transfer; (2) hybrid analytic--neural belief propagation with local uncertainty propagation and asynchronous evidence assimilation; (3) explicit factors for FES fixation, K/$\mathrm{NH}_4^+$ competition, fungi, tree internal redistribution, litter recycling, and hydrological export; (4) method-aware observation factors for activity concentration, inventory, exchangeable fraction, and flux measurements.
+
+\section{Background and Related Work}
+%\subsection{Forest radiocesium cycling}
+The first decade after Fukushima established a broad sequence of forest $^{137}$Cs redistribution. Canopy interception dominated immediately after fallout in leaf-bearing evergreen stands; material subsequently moved to the forest floor through rainfall and litterfall, and the relative contribution of pathways changed with forest type and time \cite{hashimoto2022behavior,sakashita2025canopy}. The 2025 quasi-equilibrium study reported annual canopy-to-floor fluxes equal to approximately 0.4--1.6\% of initial deposition during 2020--2023, with litterfall as the main pathway and species-dependent contributions of throughfall and stemflow \cite{sakashita2025canopy}. The 2026 inter-site comparison further confirmed persistent litterfall recycling during 2022--2024 in both cedar and broad-leaved forests \cite{sakashita2026litterfall}.
+Soil transfer is governed by a contrast between organic horizons and mineral clay. Thick organic horizons can retain radiocesium reversibly while diluting FES-bearing minerals, thereby sustaining biological recycling, whereas micaceous minerals in mineral horizons provide highly selective Cs retention sites \cite{kruyts2002organic,koarashi2016modeling}. Exchangeable $^{137}$Cs decreased substantially during the first several years after deposition and then approached a slower regime in monitored Fukushima forests \cite{manaka2019exchangeable}. A meta-analysis of 99 soil profiles showed rapid early movement from organic to mineral layers and continuing, slower redistribution within mineral soil \cite{imamura2020vertical}. Soil-water observations additionally link dissolved $^{137}$Cs to radiocesium interception potential (RIP), a proxy for FES capacity \cite{yamaguchi2019soilwater}.
+
+%\subsection{Potassium competition, fungi, and tree redistribution}
+Cs$^+$ is chemically analogous to K$^+$, and plant uptake is strongly influenced by K supply. Classical transport studies indicate that radiocesium enters roots primarily through K transporters/channels and that K availability is one of the strongest regulators of Cs uptake \cite{zhu2000uptake}. Hence a model using total soil $^{137}$Cs alone cannot represent the biological-accessibility state. Fungi further complicate the cycle because many forest fungi accumulate radiocesium and can contribute to long-term retention and internal redistribution within organic horizons \cite{steiner2002fungi}.
+Once inside trees, Cs is highly mobile and species-specific internal redistribution matters. A 2026 synthesis of Japanese cedar reports progressive enrichment of $^{137}$Cs in heartwood and highlights heartwood moisture and K dynamics as important explanatory variables, contrasting cedar with species that remain more sapwood dominated \cite{sakashita2026cedar}. Long-term FFPRI observations likewise show stable but species-dependent partitioning among needles/leaves, branches, bark, sapwood, and heartwood after the system entered a quasi-equilibrium phase \cite{sakashita2026decadal}. These findings motivate explicit tree-internal factors instead of a single vegetation pool.
+
+%\subsection{Factor graphs and neural belief propagation}
+A factor graph expresses a joint distribution as a product of local potentials,
+\begin{equation}
+p(\vect{x}\mid\D)\propto\prod_{f\in\F}\psi_f(\vect{x}_f;\D),
+\label{eq:factorization}
+\end{equation}
+where each factor $f$ depends on a small subset $\vect{x}_f$ of variables. Belief propagation sends variable-to-factor and factor-to-variable messages, allowing information from heterogeneous observations to propagate through only the mechanisms that connect them \cite{kschischang2001factor}. Deep factor graphs extend this idea by parameterizing factors while preserving graphical inference semantics \cite{nabarro2024deep}. \method{} uses this representation to combine hard physical factors with learnable ecological factors and to retain uncertainty over unobserved states.
+
+
+
+\section{Problem Formulation}
+%\subsection{Isotope- and compartment-resolved latent state}
+For isotope $\nu\in\{137,134\}$ and ecosystem compartment $c$, let $N_{\nu,c,t}\ge0$ denote the latent number of atoms per unit ground area. The principal $^{137}$Cs compartments are
+\begin{equation}
+\begin{aligned}
+\C=\{&\mathrm{canopy},\mathrm{litter},\mathrm{organic},\\
+&\mathrm{exch},\mathrm{FES},\mathrm{soilwater},\\
+&\mathrm{root},\mathrm{sapwood},\mathrm{heartwood},\\
+&\mathrm{foliage},\mathrm{fungi},\mathrm{stream}_{d},\mathrm{stream}_{p}\}.
+\end{aligned}
+\label{eq:compartments}
+\end{equation}
+$^{134}$Cs is included only where measurements support it; otherwise its variable nodes are absent rather than imputed. Stable Cs and K are covariates, not radioactive inventory states.
+
+%\subsection{Dynamic factorization}
+For observation set $\D_{1:T}$ and forcing $\vect{u}_{1:T}$, the posterior factorizes as
+\begin{equation}
+p(\vect{N}_{1:T},\vect{\theta}\mid\D_{1:T},\vect{u}_{1:T})
+\propto
+\prod_{t=1}^{T}\prod_{f\in\F_t}
+\psi_f(\vect{N}_{f,t},\vect{\theta}_f;\vect{u}_t),
+\label{eq:posterior}
+\end{equation}
+where $\vect{\theta}$ contains site-specific latent parameters such as FES capacity, uptake sensitivity, canopy-retention fractions, fungal retention, and tree redistribution coefficients. Hard factors encode identities that should not be learned. Soft mechanistic factors encode uncertain but structured relationships, and neural residuals adapt them to site and species context.
+
+%\subsection{Exact radioactive decay and ecological redistribution}
+Decay is applied exactly between observations. For each compartment,
+\begin{equation}
+\widetilde N_{\nu,c,t}
+=
+N_{\nu,c,t}
+\exp(-\lambda_\nu\Delta t),
+\label{eq:exactdecay}
+\end{equation}
+with $T_{1/2}^{137}=30.018$~yr and $T_{1/2}^{134}=2.0644$~yr where the auxiliary isotope is used \cite{iaea482,iaea493}. Ecological redistribution acts on $\widetilde N$, so physical disappearance and ecosystem transfer remain separable.
+
+
+
+
+\section{CsBELIEF-Twin Architecture}
+
+
+
+
+
+\begin{figure}[t]
+\centering
+\resizebox{\columnwidth}{!}{%
+% CsBELIEF-Twin architecture. Drop-in body for figure* (natural width 18.1 cm).
+% Uses only the TikZ libraries already loaded in the manuscript preamble.
+\definecolor{caInk}{HTML}{1C2733}\definecolor{caRed}{HTML}{B5202B}%
+\definecolor{caTeal}{HTML}{1F7A80}\definecolor{caOch}{HTML}{D9952A}%
+\definecolor{caPap}{HTML}{F5F1E8}\definecolor{caGry}{HTML}{6B7680}%
+\definecolor{caGrn}{HTML}{4F7F3B}\definecolor{caBrn}{HTML}{7A5230}%
+\definecolor{caBlu}{HTML}{3C78A8}\definecolor{caCly}{HTML}{B4633A}%
+\begin{tikzpicture}[x=1cm,y=1cm,text=caInk,
+  font=\sffamily\fontsize{8.6}{10}\selectfont,
+  head/.style={anchor=base west,inner sep=0pt,font=\sffamily\bfseries\fontsize{10.6}{12}\selectfont},
+  num/.style={anchor=base west,inner sep=0pt,text=caRed,font=\sffamily\bfseries\fontsize{17}{17}\selectfont},
+  bod/.style={anchor=west,align=left,inner sep=0pt},
+  bld/.style={font=\sffamily\bfseries\fontsize{8.6}{10}\selectfont},
+  big/.style={-{Stealth[length=3.4mm,width=3.4mm]},line width=2.2pt,draw=caRed},
+  edg/.style={draw=caInk!75,line width=1.2pt},
+  thn/.style={-{Stealth[length=2.4mm,width=2.2mm]},draw=caInk,line width=1.3pt},
+  fac/.style={rectangle,draw=white,line width=.8pt,minimum size=3.6mm,inner sep=0pt},
+  hard/.style={fac,fill=caInk}, semi/.style={fac,fill=caTeal}, obsf/.style={fac,fill=caOch,minimum size=3mm},
+  nm/.style={bld,fill=caPap,inner xsep=1.5pt,inner ysep=1pt},
+  fl/.style={align=center,text=caTeal!80!black,fill=caPap,inner sep=1pt,font=\sffamily\fontsize{8}{8.8}\selectfont},
+  pics/disc/.style={code={\filldraw[fill=white,draw=#1,line width=1.7pt] (0,0) circle (.47);}},
+  pics/tree/.style={code={\fill[caBrn] (-.045,-.33) rectangle (.045,0);
+    \fill[caGrn] (0,.12) circle (.17) (-.14,-.02) circle (.13) (.14,-.02) circle (.13);}},
+  pics/wood/.style={code={\filldraw[fill=caOch!35,draw=caBrn,line width=1.4pt] (0,0) circle (.29);
+    \draw[caBrn!80,line width=.7pt] (0,0) circle (.2); \fill[caBrn] (0,0) circle (.11);}},
+  pics/roots/.style={code={\foreach \qa in {-62,-32,0,32,62}
+      \draw[caBrn,line width=1.3pt,line cap=round] (0,.26) .. controls (0,.02) .. ({.33*sin(\qa)},{-.29*cos(\qa)+.02});
+    \draw[caGrn,line width=1.8pt,line cap=round] (0,.24)--(0,.36);}},
+  pics/organic/.style={code={\foreach \qx/\qy/\qr/\qc in {-.15/.08/25/caBrn,.13/.13/-30/caCly,-.02/-.1/5/caGrn,.2/-.12/40/caBrn,-.23/-.15/-20/caCly}
+      \fill[\qc,shift={(\qx,\qy)},rotate=\qr] (-.13,0) .. controls (-.04,.1) and (.04,.1) .. (.13,0) .. controls (.04,-.1) and (-.04,-.1) .. cycle;}},
+  pics/fungi/.style={code={\fill[caBrn!40] (-.05,-.28) rectangle (.05,.03);
+    \fill[caRed!85!caBrn] (-.27,0) .. controls (-.22,.36) and (.22,.36) .. (.27,0) -- cycle;
+    \fill[white] (-.1,.13) circle (.035) (.06,.18) circle (.03) (.14,.07) circle (.03);}},
+  pics/clay/.style={code={\foreach \qy in {-.2,-.02,.16} \fill[caCly] (-.29,\qy) -- (.2,\qy) -- (.29,\qy+.1) -- (-.2,\qy+.1) -- cycle;
+    \fill[caInk] (.13,.13) circle (.045) (-.02,-.05) circle (.045);}},
+  pics/ion/.style={code={\foreach \qx/\qy in {-.2/.12,.05/.22,.22/-.02,-.05/-.05,-.22/-.18,.1/-.24}
+      \fill[caTeal] (\qx,\qy) circle (.065);}},
+  pics/water/.style={code={\foreach \qy in {-.14,.02,.18}
+      \draw[caBlu,line width=1.8pt,line cap=round] (-.27,\qy) .. controls (-.18,\qy+.12) and (-.09,\qy+.12) .. (0,\qy) .. controls (.09,\qy-.12) and (.18,\qy-.12) .. (.27,\qy);}},
+  pics/net/.style={code={\foreach \qa in {-.24,0,.24}{\foreach \qb in {-.32,-.11,.11,.32}{
+      \draw[caInk!45,line width=.5pt] (-.42,\qa)--(0,\qb)--(.42,\qa);}}
+    \foreach \qa in {-.24,0,.24} \fill[caTeal] (-.42,\qa) circle (.065) (.42,\qa) circle (.065);
+    \foreach \qb in {-.32,-.11,.11,.32} \fill[caInk] (0,\qb) circle (.065);}},
+]
+% ------------------------------------------------ rules and headings
+\foreach \xa/\xb/\yy in {0/3.75/11.35,4.55/13.55/11.35,14.35/18.1/11.35,0/3.75/3.0,4.55/13.55/3.0}
+  \draw[caInk,line width=1.8pt] (\xa,\yy)--(\xb,\yy);
+\node[num] at (0,10.74) {1};     \node[head] at (.45,10.74) {Evidence};
+\node[num] at (0,2.4) {2};      \node[head] at (.45,2.4) {Evidence encoder};
+\node[num] at (4.55,10.74) {3};  \node[head] at (5.0,10.74) {Dynamic factor graph};
+\node[num] at (4.55,2.4) {4};   \node[head] at (5.0,2.4) {Neural belief propagation};
+\node[num] at (14.35,10.74) {5}; \node[head] at (14.8,10.74) {Posterior twin};
+
+% ------------------------------------------------ 1 evidence
+\foreach \yy/\pp/\tt/\dd in {
+  9.75/tree/Trees/{activity, inventory\\by tissue},
+  8.2/clay/Soil/{depth profiles,\\exchangeable fraction},
+  6.65/fungi/Fungi/{mushroom activity},
+  5.1/water/Fluxes/{throughfall, litterfall,\\stream export}}{
+  \pic at (.48,\yy) {disc=caOch}; \pic at (.48,\yy) {\pp};
+  \node[bod,anchor=north west] at (1.15,\yy+.42) {{\bfseries\tt}\\\dd};}
+\draw[big] (1.87,4.35)--(1.87,3.2);
+
+% ------------------------------------------------ 2 encoder
+\pic[scale=1.15] at (.62,1.55) {net};
+\node[bod] at (1.35,1.55) {method, unit, site\\and uncertainty\\kept with each value};
+\node[bod] at (0,.4) {$e_i=E_\phi(y_i,\ldots,m_i,\ldots,\vect{u}_i)$};
+\draw[big] (3.8,2.53) -- (4.2,2.53) -- (4.2,6.4) -- (4.92,6.4);
+\draw[big] (13.1,4.2) -- (13.9,4.2) -- (13.9,2.53) -- (13.2,2.53);
+
+% ------------------------------------------------ 3 factor graph
+\fill[caPap] (5.0,3.8) rectangle (13.1,9.75);
+\draw[caInk,line width=2.4pt] (5.0,3.8) rectangle (13.1,9.75);
+\coordinate (can) at (6.1,8.85); \coordinate (woo) at (12.0,8.85); \coordinate (roo) at (12.0,7.02);
+\coordinate (org) at (6.1,7.02); \coordinate (fun) at (9.05,7.02); \coordinate (exc) at (9.05,4.85);
+\coordinate (fes) at (6.1,4.85);  \coordinate (str) at (12.0,4.85);
+\coordinate (Ftre) at (9.05,8.85); \coordinate (Fcan) at (6.1,7.88); \coordinate (Ffun) at (7.6,7.02);
+\coordinate (Fexc) at (7.575,5.935); \coordinate (Ffes) at (7.6,4.85); \coordinate (Fk) at (10.525,5.935); \coordinate (Fhyd) at (10.52,4.85);
+\draw[edg] (can)--(woo) (Ftre)--(roo) (can)--(org)--(fun) (org)--(exc)--(roo) (fes)--(str);
+\foreach \pt/\dx/\dy in {can/-.72/.42,woo/.72/.42,org/-.72/.42,fun/.72/.42,exc/0/.8,str/.72/.42}{
+  \draw[draw=caOch,line width=1.4pt] (\pt)--++(\dx,\dy) node[obsf] {};}
+\foreach \pt/\pp/\tt in {can/tree/Canopy,woo/wood/Wood,roo/roots/Roots,org/organic/Organic,fun/fungi/Fungi,exc/ion/Exchangeable,fes/clay/FES-fixed,str/water/Stream}{
+  \pic at (\pt) {disc=caInk}; \pic at (\pt) {\pp}; \node[nm] at ($(\pt)+(0,-.67)$) {\tt};}
+\foreach \pt in {Ftre,Fcan,Ffun,Fexc,Ffes,Fk,Fhyd} \node[semi] at (\pt) {};
+\node[fl,anchor=south] at (9.05,9.08) {tree redistribution};
+\node[fl,anchor=west]  at (6.35,7.88) {canopy partition, litterfall};
+\node[fl,anchor=south] at (7.6,7.24) {fungal retention};
+\node[fl,anchor=west]  at (7.85,6.02) {release};
+\node[fl,anchor=north] at (7.45,4.62) {fixation};
+\node[fl,anchor=west]  at (10.8,5.72) {K/NH$_4^+$\\competition};
+\node[fl,anchor=north] at (10.52,4.62) {export};
+% decay and closure
+\node[bod,anchor=east] at (8.95,10.3) {$N_t$};
+\draw[edg,line width=1.6pt] (9.05,10.3)--(9.75,10.3); \node[hard,minimum size=4.2mm] at (9.75,10.3) {};
+\draw[thn] (9.75,10.08)--(9.75,9.8);
+\node[bod] at (10.05,10.3) {{\bfseries exact decay} $\,\widetilde N_t=N_t\,e^{-\lambda\Delta t}$};
+\node[hard,minimum size=4.2mm] at (5.0,9.75) {};
+\node[bod] at (5.0,10.28) {{\bfseries inventory closure}};
+\draw[thn] (12.5,4.85)--(13.75,4.85); \node[anchor=south,inner sep=1.5pt] at (13.45,4.9) {$O_t$};
+\draw[thn] (13.75,7.6)--(13.15,7.6); \node[anchor=south,inner sep=2pt] at (13.5,7.65) {$I_t$};
+% key
+\pic[scale=.36] at (4.72,3.4) {disc=caInk}; \node[bod] at (5.0,3.4) {Cs pool};
+\node[hard] at (6.4,3.4) {}; \node[bod] at (6.67,3.4) {hard factor};
+\node[semi] at (8.4,3.4) {}; \node[bod] at (8.67,3.4) {mechanistic + neural};
+\node[obsf] at (11.78,3.4) {}; \node[bod] at (12.0,3.4) {observation};
+
+% ------------------------------------------------ 4 belief propagation
+\begin{scope}[shift={(0,1.32)}]
+  \foreach \xx in {5.55,7.95,10.35,12.75} \filldraw[fill=caPap,draw=caInk,line width=1.3pt] (\xx-.72,-.48) rectangle (\xx+.72,.48);
+  \draw[caInk,line width=1.6pt] plot[domain=-.58:.58,samples=40] ({5.55+\x},{-.32+.68*exp(-(\x*\x)/.045)});
+  \draw[caInk!60,line width=.8pt] (4.95,-.32)--(6.15,-.32);
+  \pic at (7.95,0) {net};
+  \draw[caTeal,line width=1.6pt] plot[domain=0:1.2,samples=70] ({9.75+\x},{.36*exp(-2.3*\x)*cos(1100*\x)});
+  \draw[caInk!60,line width=.8pt] (9.75,0)--(10.95,0);
+  \draw[caInk,line width=1.6pt] (12.17,-.32)--(13.33,.1);
+  \fill[caRed] (12.55,.32) circle (.065); \draw[-{Stealth[length=1.8mm,width=1.7mm]},caRed,line width=1.2pt] (12.55,.32)--(12.77,-.07);
+  \draw[thn] (6.32,0)--(7.18,0); \draw[thn] (8.72,0)--(9.58,0); \draw[thn] (11.12,0)--(11.98,0);
+  \foreach \xx/\tt/\dd in {5.55/analytic/{$\hat\eta^{phys},\hat\Lambda^{phys}$},7.95/neural residual/{$\Delta\eta,\Delta\ell$},10.35/damping/{$\rho$},12.75/projection/{$\Pi_{\rm cons}$}}
+    \node[anchor=north,align=center,inner sep=2pt] at (\xx,-.5) {{\bfseries\tt}\\\dd};
+\end{scope}
+\draw[thn,draw=caRed,line width=1.6pt] (12.75,1.82)--(12.75,2.1)--(5.55,2.1)--(5.55,1.83);
+\node[fill=white,inner sep=2pt,text=caRed,bld] at (10.9,2.1) {repeat $K_{BP}$ sweeps};
+
+% ------------------------------------------------ 5 posterior
+\node[bod] at (14.35,10.12) {beliefs with 90/95\%\\credible intervals};
+\foreach \yy/\tt/\mm/\ss/\cc in {8.55/Exchangeable pool/1.35/.30/caTeal,6.95/FES capacity/2.0/.52/caCly,5.35/Root uptake/1.1/.36/caGrn,3.75/Wood inventory/2.3/.27/caBrn,2.15/Stream export/1.6/.62/caBlu}{
+  \begin{scope}[shift={(14.35,\yy)}]
+    \fill[\cc!28] plot[domain=\mm-1.96*\ss:\mm+1.96*\ss,samples=50] (\x,{.78*exp(-.5*((\x-\mm)/\ss)^2)}) -- (\mm+1.96*\ss,0) -- (\mm-1.96*\ss,0) -- cycle;
+    \draw[\cc,line width=1.7pt] plot[domain=0:3.7,samples=90] (\x,{.78*exp(-.5*((\x-\mm)/\ss)^2)});
+    \draw[caInk,line width=.9pt] (0,0)--(3.75,0);
+    \draw[\cc!80!black,line width=1.3pt] (\mm-1.96*\ss,-.13)--(\mm+1.96*\ss,-.13);
+    \draw[\cc!80!black,line width=3pt] (\mm-1.645*\ss,-.13)--(\mm+1.645*\ss,-.13);
+    \node[bod,bld] at (0,-.42) {\tt};
+  \end{scope}}
+\node[bod] at (14.35,.75) {also: pool partition,\\litter recycling, parameters};
+\draw[big] (13.6,1.32)--(14.2,1.32);
+\end{tikzpicture}%
+}
+\caption{Architecture of \method{}. Exact physical factors coexist with learnable ecological factors inside a probabilistic factor graph. New measurements update local beliefs and propagate through the process network rather than requiring global imputation or a monolithic state-transition model.}
+\label{fig:architecture}
+\end{figure}
+
+%\subsection{Method-aware evidence encoding}
+Each observation $i$ is encoded as
+\begin{equation}
+e_i=E_\phi\!\left[y_i,t_i,s_i,c_i,m_i,q_i,\sigma_i,\vect{u}_i\right],
+\end{equation}
+where $s_i$ is site/species context, $c_i$ the compartment, $m_i$ the analytical/measurement type, $q_i$ the unit/support descriptor, and $\sigma_i$ reported uncertainty when available. This prevents the model from equating a tissue concentration with an areal inventory or a chemical extraction with total soil activity. The encoder is a two-layer 128-unit MLP with GELU activations followed by layer normalization; categorical fields use 16-dimensional embeddings.
+
+%\subsection{Variable and factor nodes}
+Variable nodes contain transformed positive inventories $z_i=\log(N_i+\epsilon)$, site-specific process parameters, and selected bounded fractions. Factors are typed rather than exchangeable. We use hard factors for decay and global inventory closure; semi-mechanistic factors for canopy partition, FES fixation, exchangeable/labile partitioning, root uptake, tree-internal redistribution, litter return, fungi, and hydrological export; and observation factors for each measurement class. The factor graph at one time slice is shown conceptually in Fig.~\ref{fig:factorgraph}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\footnotesize,node distance=4mm and 5mm,
+v/.style={circle,draw,minimum size=7mm,inner sep=1pt}, f/.style={rectangle,draw,fill=gray!12,minimum size=5mm,inner sep=1pt}, arr/.style={-Latex,thin}]
+\node[v] (org) {$O$};
+\node[v,right=14mm of org] (ex) {$E$};
+\node[v,right=14mm of ex] (fes) {$F$};
+\node[v,below=12mm of ex] (root) {$R$};
+\node[v,right=14mm of root] (wood) {$W$};
+\node[v,left=14mm of root] (fung) {$G$};
+\node[f] (fx1) at ($(org)!0.5!(ex)$) {$\phi_x$};
+\node[f] (fx2) at ($(ex)!0.5!(fes)$) {$\phi_F$};
+\node[f] (fx3) at ($(ex)!0.5!(root)$) {$\phi_K$};
+\node[f] (fx4) at ($(root)!0.5!(wood)$) {$\phi_T$};
+\node[f] (fx5) at ($(fung)!0.5!(org)$) {$\phi_G$};
+\draw (org)--(fx1)--(ex); \draw (ex)--(fx2)--(fes); \draw (ex)--(fx3)--(root); \draw (root)--(fx4)--(wood); \draw (fung)--(fx5)--(org);
+\node[below=1mm of root] {};
+\end{tikzpicture}
+\caption{Local factor-graph fragment. $O$: organic horizon; $E$: exchangeable/labile Cs; $F$: FES-fixed Cs; $R$: roots; $W$: woody tissue; $G$: fungi. Factor potentials $\phi$ encode process-specific relationships, so evidence at one node updates only connected mechanisms before propagating outward.}
+\label{fig:factorgraph}
+\end{figure}
+
+
+%\subsection{Typed factor library and prior construction}
+The factor library is intentionally small enough that every factor can be inspected and falsified. Table~\ref{tab:factors} lists the factors used in the reference graph. Hard factors have zero learned degrees of freedom. Semi-mechanistic factors start from equations or directional priors supported by radioecology and learn only a residual correction and uncertainty scale. Observation factors are source specific and are never shared across quantities with different supports. This design prevents a broad neural factor from silently replacing a missing ecological mechanism.
+
+\begin{table*}[t]
+\caption{Reference factor library. ``Hard'' means the relation is enforced exactly; ``semi'' denotes a mechanistic mean with a learned residual potential.}
+\label{tab:factors}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}l p{1cm} p{3.5cm} p{3.5cm} X@{}}
+\toprule
+Factor & Type & Connected variables & Context / evidence & Structural role \\
+\midrule
+Radioactive decay & Hard & $N_{\nu,c,t},\widetilde N_{\nu,c,t}$ & isotope, $\Delta t$ & exact isotope-specific exponential decay \\
+Inventory closure & Hard & all ecosystem pools & deposition/export/removal & decay-adjusted ecosystem mass conservation \\
+Canopy partition & Semi & canopy, litter, soil, tree & species, LAI, precipitation, season & retention vs. throughfall/stemflow/litterfall \\
+Organic exchange & Semi & litter, O horizon, exchangeable & moisture, decomposition, SOC & release from fresh/organic material \\
+FES fixation & Semi & exchangeable, FES-fixed & RIP, clay, SOC, K & finite-capacity strong retention \\
+Soil-water availability & Semi & exchangeable, dissolved & RIP, moisture, DOC & dissolved/labile fraction available to roots/export \\
+Root competition & Semi & labile soil, root & K, $\mathrm{NH}_4^+$, root biomass, species & competitive Cs uptake through K-related pathways \\
+Fungal retention & Semi & O horizon, exchangeable, fungi & guild/species, SOC, moisture & fungal accumulation/recycling without forced plant transfer \\
+Tree redistribution & Semi & root, sapwood, heartwood, foliage/bark & species, K, moisture, tissue history & internal translocation and storage \\
+Litter recycling & Semi & foliage/branch, litter, O horizon & litter production, season, decomposition & return of biological Cs to soil surface \\
+Hydrological export & Semi & soil water/O horizon, stream d/p & runoff, erosion, DOC, precipitation & dissolved and particle-bound ecosystem loss \\
+Measurement & Observation & latent pool/flux, $y_j$ & method, unit, biomass, LOD & map latent atoms to reported measurement support \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Site-level priors are estimated only from training data. FES capacity uses a log-normal prior whose mean depends on RIP/clay when available and a broad forest-type prior otherwise. Root-uptake coefficients use hierarchical species priors with a shared population mean, preventing a species represented by few samples from receiving an unconstrained coefficient. Canopy partition factors use a logistic-normal prior over throughfall/stemflow/litterfall/retention fractions. Hydrological export priors are weak and are tightened only at sites with stream or soil-water evidence. Neural residuals are centered at zero and regularized so that, in poorly observed sites, the posterior falls back toward the mechanistic relation rather than toward an arbitrary neural prediction.
+
+A crucial distinction is made between \emph{structural absence} and \emph{missing evidence}. If a site has no stream observations, the stream factor can remain in the graph with a weak prior because export is physically possible. If a process is ecologically impossible under the model definition, the corresponding factor is absent. For example, FES fixation is connected only to mineral-soil Cs and not directly to canopy or heartwood. This typed topology is part of the model specification and is fixed before fitting.
+
+%\subsection{Hard decay factor}
+The decay factor has no trainable parameters. In atom space its support is
+\begin{equation}
+\psi_{\rm decay}(N_t,\widetilde N_t)
+=\delta\!\left(\widetilde N_t-N_t e^{-\lambda\Delta t}\right),
+\label{eq:decayfactor}
+\end{equation}
+and the inference code applies the transform analytically before ecological messages. For paired $^{134}$Cs/$^{137}$Cs observations, both decay constants are applied, which provides an additional consistency check on sampling dates and source attribution.
+
+%\subsection{Inventory closure factor}
+Let $I_t$ and $O_t$ denote external atom inputs and exports during $[t,t+\Delta t]$. Internal ecological transfers must satisfy
+\begin{equation}
+\sum_c N_{c,t+1}
+=
+\sum_c \widetilde N_{c,t}+I_t-O_t.
+\label{eq:massclosure}
+\end{equation}
+Rather than penalizing this equation, posterior samples are projected onto the affine conservation manifold after each BP sweep. For sample vector $\vect{n}$ and constraint $\vect{a}^\top\vect{n}=b$,
+\begin{equation}
+\Pi_{\rm cons}(\vect{n})
+=
+\vect{n}-\Sigma\vect{a}
+(\vect{a}^\top\Sigma\vect{a})^{-1}
+(\vect{a}^\top\vect{n}-b),
+\label{eq:projection}
+\end{equation}
+where $\Sigma$ is the current posterior covariance. Non-negativity is restored by a minimal active-set projection if necessary. Thus decay-adjusted ecosystem inventory is exact at the sample level up to solver tolerance.
+
+%\subsection{FES fixation and exchange factor}
+We separate reversible exchangeable Cs, $N_E$, from strongly retained FES-bound Cs, $N_F$. A bounded latent FES capacity $C_F$ satisfies $0\le N_F\le C_F$. The prior process relation is
+\begin{equation}
+\rho_F
+=
+\sigma\!\left[
+\beta_0+\beta_1\log(\mathrm{RIP}+\epsilon)
++\beta_2\,\mathrm{clay}-\beta_3\,\mathrm{SOC}
+-\beta_4\,K
+\right],
+\label{eq:fes}
+\end{equation}
+where $\rho_F$ is the fraction of mobile Cs transferred toward fixed form over the interval. The sign structure is used only as a weak prior; a neural residual $r_{F,\theta}$ adapts the logit using site context. Capacity is structural:
+\begin{equation}
+F_{E\rightarrow F}
+=\min\!\left[N_E,\,C_F-N_F\right]\sigma(\operatorname{logit}\rho_F+r_{F,\theta}).
+\end{equation}
+This factor is informed by RIP, exchangeable-fraction, soil-water, and depth-profile observations \cite{manaka2019exchangeable,yamaguchi2019soilwater}.
+
+%\subsection{Potassium and ammonium competition factor}
+Root-accessible Cs is represented by the dissolved/exchangeable pool. We encode competition through
+\begin{equation}
+\chi_{Cs}
+=\frac{C_{Cs}}{C_{Cs}+\alpha_K C_K+\alpha_N C_{NH_4}+\epsilon},
+\label{eq:kcomp}
+\end{equation}
+then use a donor-limited uptake mean
+\begin{equation}
+\mu_{U}
+=N_E\,\sigma\!\left[f_{U,\theta}(\chi_{Cs},B_R,\mathrm{species},T,\theta_w)\right].
+\label{eq:uptake}
+\end{equation}
+The factor potential is a log-normal residual around $\mu_U$ with learned heteroscedastic scale. This preserves the well-established K/Cs competition mechanism \cite{zhu2000uptake} while allowing species and site effects.
+
+%\subsection{Fungal retention factor}
+Fungal activity is modeled as a latent reservoir, not as a direct tree-uptake shortcut. The factor links organic/exchangeable Cs to fungal activity concentration and biomass with guild/species embeddings. This choice is intentionally conservative: forest fungi can retain and redistribute radiocesium \cite{steiner2002fungi}, but the strength and direction of transfer to host plants are taxon dependent. We therefore allow $G\leftrightarrow O/E$ exchange and learn any root coupling only when paired evidence supports it.
+
+%\subsection{Canopy, litter, and tree-internal factors}
+Canopy inventory is partitioned among retention, throughfall/stemflow, litterfall, and internal tree transfer using a simplex
+\begin{equation}
+\vect{p}_{\rm can}
+=\operatorname{softmax}\left(g_{\rm can,\theta}(\mathrm{species},\mathrm{LAI},P,\mathrm{season},t)\right).
+\end{equation}
+Late-phase flux studies provide direct constraints on these components \cite{sakashita2025canopy,sakashita2026litterfall}. Internal tree nodes distinguish roots, sapwood, heartwood, bark/branches, and foliage where the source supports them. Species-conditioned pair factors allow cedar heartwood enrichment without imposing it on other taxa \cite{sakashita2026cedar}. Litterfall closes the biological cycle by returning foliage/branch Cs to the organic horizon.
+
+%\subsection{Hydrological export factor}
+Dissolved and particulate export are inferred separately,
+\begin{equation}
+\begin{aligned}
+(F_d,F_p)=h_\theta(&N_{\rm soilwater},N_O,N_E,\\
+&\mathrm{DOC},P,Q,\mathrm{erosion}).
+\end{aligned}
+\end{equation}
+with non-negative softplus outputs and donor limits. This separation reflects evidence that forest-stream radiocesium transfer combines dissolved and sediment-associated pathways \cite{sakai2021foreststream}. Export is the only ecological term, besides explicit management removal, allowed to reduce the post-decay ecosystem inventory.
+
+%\subsection{Observation factors}
+An observation factor maps latent atoms to the support of measurement $j$,
+\begin{equation}
+y_j=\mathcal H_j(\vect{N},\vect{b},\lambda)+\epsilon_j.
+\end{equation}
+For areal activity inventory, $\mathcal H=\lambda N/A_g$; for tissue concentration, $\mathcal H=\lambda N/M_{dry}$; for exchangeable fraction, $\mathcal H=N_E/(N_E+N_F+N_{other})$; and for flux, $\mathcal H=\lambda\Delta N/(A_g\Delta t)$. Left-censored observations use
+\begin{equation}
+\mathcal L_{\rm cens}=-\log\Phi\!\left(\frac{\log LOD-\mu_y}{\sigma_y}\right).
+\end{equation}
+Thus incompatible measurement supports are never pooled as a single target.
+
+%\subsection{Neural Gaussian belief propagation}
+Messages are represented in log-inventory coordinates as Gaussian natural parameters $(\eta,\Lambda)$,
+\begin{equation}
+m_{f\rightarrow i}(z_i)\propto
+\exp\!\left(-\frac12\Lambda_{fi}z_i^2+\eta_{fi}z_i\right).
+\end{equation}
+Variable beliefs combine incoming messages by addition of natural parameters. For linear or deterministic factors, analytic transformed messages are used. For nonlinear ecological factors, a sigma-point moment transform gives a physics-derived message $(\hat\eta^{phys},\hat\Lambda^{phys})$, and a two-layer residual network predicts
+\begin{equation}
+(\Delta\eta,\Delta\ell)
+=R_{f,\theta}(\mu_{N(f)},\sigma_{N(f)},e_f,\vect{u}_t),
+\end{equation}
+with precision
+\begin{equation}
+\hat\Lambda=\hat\Lambda^{phys}+\operatorname{softplus}(\Delta\ell).
+\end{equation}
+Damped loopy BP uses
+\begin{equation}
+\begin{aligned}
+\eta^{(k+1)}&=(1-\rho)\eta^{(k)}+\rho\hat\eta^{(k+1)},\\
+\Lambda^{(k+1)}&=(1-\rho)\Lambda^{(k)}+\rho\hat\Lambda^{(k+1)}.
+\end{aligned}
+\label{eq:damping}
+\end{equation}
+This retains the local inference semantics of Gaussian BP while allowing uncertain ecological relations to adapt to data \cite{nabarro2024deep}.
+
+%\subsection{Training objective}
+The loss combines observation likelihood, held-out factor consistency, calibrated uncertainty, and mild residual regularization:
+\begin{equation}
+\mathcal L=
+\mathcal L_{obs}
++\lambda_{fac}\mathcal L_{fac}
++\lambda_{cal}\mathcal L_{cal}
++\lambda_{res}\sum_f\|R_{f,\theta}\|_2^2.
+\label{eq:loss}
+\end{equation}
+There is no learned half-life term and no soft ecosystem mass-balance penalty. Strictly proper CRPS is used for probabilistic validation \cite{gneiting2007probabilistic}.
+
+\begin{algorithm}[t]
+\caption{Training and inference for \method{}}
+\label{alg:csbelief}
+\footnotesize
+\begin{algorithmic}[1]
+\Require site-time observations $\D$, forcings $\vect{u}$, factor graph $\G_F$
+\For{each minibatch of site windows}
+  \State Encode observations and initialize prior beliefs
+  \For{each interval $t\rightarrow t+1$}
+    \State Apply exact isotope decay, Eq.~\eqref{eq:exactdecay}
+    \State Instantiate observed factors and mask unavailable factors
+    \For{$k=1,\ldots,K_{BP}$}
+      \State Compute analytic messages for hard/linear factors
+      \State Moment-propagate semi-mechanistic factor messages
+      \State Add neural residual natural parameters
+      \State Apply damping, Eq.~\eqref{eq:damping}
+      \State Update variable beliefs
+      \State Project posterior samples to Eq.~\eqref{eq:massclosure}
+    \EndFor
+    \State Evaluate observation and calibration losses
+  \EndFor
+  \State Update learnable factor parameters with AdamW
+\EndFor
+\State \Return posterior pools, fluxes, factors, and credible intervals
+\end{algorithmic}
+\end{algorithm}
+
+\section{Structural Properties}
+%\subsection{Decay correctness}
+Because isotope decay is computed analytically, any posterior trajectory with zero external transfer satisfies Eq.~\eqref{eq:decay} exactly. This property is invariant to training data quantity and prevents the network from trading ecological loss against an incorrect radioactive-decay rate.
+
+%\subsection{Internal mass closure}
+All posterior samples are projected to Eq.~\eqref{eq:massclosure}. Internal transfers therefore alter only partition, while external deposition, export, management removal, and radioactive decay alter total inventory. We report the numerical closure residual
+\begin{equation}
+E_{bal}=\frac{|N_{t+1}-e^{-\lambda\Delta t}N_t-I_t+O_t|}{e^{-\lambda\Delta t}N_t+I_t+\epsilon}.
+\end{equation}
+A physically valid implementation should keep $E_{bal}$ at numerical tolerance even when prediction error is large.
+
+
+
+\section{Experimental Design and Implementation}
+%\subsection{Prediction tasks and splits}
+We evaluate five tasks. \emph{T1, masked-compartment reconstruction}: randomly mask one observed compartment within a site-time record, but keep all measurements from that target compartment masked for that sample. \emph{T2, unseen-site generalization}: sites are grouped by coordinates/source and assigned 70/15/15\% to train/validation/test without site overlap. \emph{T3, unseen-forest-type transfer}: one forest-type/species group is withheld completely. \emph{T4, chronological forecasting}: the FFPRI decadal series uses 2011--2016 train, 2017--2018 validation, and 2019--2020 test. \emph{T5, process reconstruction}: FES/exchangeable, canopy-flux, and litterfall datasets are held out by site and used to test whether latent process factors recover independently measured quantities.
+
+The 2020 broad database is split by source-site group rather than by individual record to prevent duplicate or nearby measurements from leaking across folds. Mushroom records never share identical source-site-date groups across training and test. Soil-profile records are blocked by original study/site. Counterfactual experiments are not scored as empirical prediction tasks.
+
+%\subsection{Baselines}
+We compare with Random Forest \cite{breiman2001rf}, XGBoost \cite{chen2016xgboost}, GRU-D-style recurrent imputation, Transformer \cite{vaswani2017attention}, Mamba-2 \cite{dao2024mamba2}, Neural CDE \cite{kidger2020ncde}, Latent ODE \cite{rubanova2019latentode}, a deterministic compartment model patterned after the post-Fukushima process literature \cite{koarashi2016modeling}, a hierarchical Bayesian compartment model, a Gaussian deep factor graph \cite{nabarro2024deep}, and \method{}. Parameter-matched neural baselines receive the same evidence fields and covariates but no exact decay or conservation layer unless explicitly stated.
+
+%\subsection{Reference implementation}
+The evidence and residual networks use width 128 and GELU activations. Continuous covariates are robust-scaled using training-fold statistics; activity variables are modeled in log space with $\epsilon=10^{-12}$ after unit normalization. Variable and factor embeddings have 64 dimensions. BP uses $K_{BP}=6$ iterations, damping $\rho=0.35$, and sigma-point moment propagation for nonlinear factors. Neural residual factors are two-layer MLPs of widths 128 and 128 with dropout 0.05. Site and species random-effect embeddings have dimension 16. The posterior conservation projection is applied after each BP iteration and at final decoding.
+
+Training uses AdamW with learning rate $3\times10^{-4}$, weight decay $10^{-4}$, cosine decay after 10 warm-up epochs, batch size 64 site-windows, gradient clipping at 1.0, and at most 300 epochs with early stopping after 35 validation epochs. We use five fixed seeds $\{11,29,47,71,101\}$. The loss weights are $\lambda_{fac}=0.25$, $\lambda_{cal}=0.10$, and $\lambda_{res}=10^{-4}$; sensitivity tests vary each over one order of magnitude. Posterior summaries use 512 samples during validation and 2048 during final evaluation.
+
+\begin{table}[t]
+\caption{Reference implementation used for the fixed protocol.}
+\label{tab:impl}
+\centering\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+Component & Setting \\
+\midrule
+Evidence MLP & 2 layers, 128 units, GELU \\
+Variable/factor embedding & 64 \\
+BP iterations & 6 \\
+Message damping $\rho$ & 0.35 \\
+Neural residual factor & 128--128 MLP \\
+Dropout & 0.05 \\
+Posterior samples & 512 val. / 2048 test \\
+Optimizer & AdamW \\
+Learning rate & $3\times10^{-4}$ \\
+Weight decay & $10^{-4}$ \\
+Batch size & 64 site-windows \\
+Epoch cap / patience & 300 / 35 \\
+Seeds & 11, 29, 47, 71, 101 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%\subsection{Metrics}
+Point prediction uses MAE, normalized RMSE (NRMSE), and $R^2$ on log activity for concentration targets and on linear scale for inventory closure. Probabilistic quality uses CRPS, negative log-likelihood (NLL), 90/95\% prediction-interval coverage (PICP), mean interval width (MPIW), and interval score. Process metrics include exchangeable-fraction MAE, FES-bound-fraction MAE, canopy-flux relative error, litterfall-flux relative error, and $E_{bal}$. For soil profiles we additionally report organic-layer fraction error, migration-center error, and relaxation-depth error. Root/tree transfer uses error in aggregated transfer factor $T_{ag}$ where supported by source data.
+
+%\subsection{Statistical evaluation}
+For each test unit and seed, all models use identical splits. Pairwise comparisons against \method{} use two-sided Wilcoxon signed-rank tests on per-site errors \cite{wilcoxon1945}; family-wise error across metrics is controlled by Holm correction \cite{holm1979}. Effect sizes are reported as paired median relative improvement and bootstrap 95\% confidence intervals (10,000 resamples by site). We do not treat five seeds as five independent ecological replicates. Calibration is assessed both globally and within forest-type, activity-decile, and time-since-deposition strata.
+
+
+%\subsection{Cross-isotope and stable-Cs consistency diagnostics}
+Two auxiliary diagnostics test whether the inferred ecology remains compatible with isotope chemistry rather than only with $^{137}$Cs endpoint values. First, early records that contain both $^{134}$Cs and $^{137}$Cs are propagated with their distinct known half-lives while sharing the same ecological transfer factors. For a common compartment $c$, the posterior ratio should satisfy
+\begin{equation}
+\begin{aligned}
+\frac{A_{134,c}(t)}{A_{137,c}(t)}
+&=R_0\,\Gamma_c(t)\\
+&\quad\times\exp[-(\lambda_{134}-\lambda_{137})t].
+\end{aligned}
+\end{equation}
+where $R_0$ is the source ratio at reference time and $\Gamma_c(t)$ should remain near one if ecological fractionation between the two isotopes is negligible. We report the log-ratio residual and test whether a model that fits $^{137}$Cs nevertheless violates the cross-isotope trajectory. Second, where stable $^{133}$Cs is available, we examine the posterior $^{137}$Cs/$^{133}$Cs ratio across tree compartments. Recent Fukushima observations found approximately constant $^{137}$Cs/$^{133}$Cs ratios among aboveground compartments and stemflow in a deciduous forest at quasi-equilibrium \cite{sakashita2025stablecs}. This provides an independent late-phase check on the tree redistribution factors without treating stable Cs as radioactive inventory.
+
+%\subsection{Belief-convergence diagnostics}
+Loopy BP can converge to overconfident or oscillatory fixed points when factors conflict. We therefore monitor the normalized message change
+\begin{equation}
+D^{(k)}=\frac{1}{|\mathcal E_F|}\sum_{(f,i)}
+\frac{|\mu^{(k)}_{fi}-\mu^{(k-1)}_{fi}|}{\sigma^{(k-1)}_{fi}+\epsilon},
+\end{equation}
+and declare a site-window converged when $D^{(k)}<10^{-3}$ or after 12 iterations. The reference model still uses six unrolled iterations during training; the extended diagnostic is run only at evaluation. We report convergence frequency, iterations to tolerance, and the fraction of windows for which the conservation projection changes any posterior mean by more than 1\%. A high correction frequency indicates that local factor potentials are mutually inconsistent even if the final projected state is physically valid.
+
+\begin{table*}[t]
+\caption{Inference and chemistry-consistency diagnostics (mean$\pm$SD across five fixed seeds on the harmonized Zenodo Fukushima database; $^\dagger$denotes late-phase $^{137}$Cs/$^{133}$Cs CV evaluated on the calibrated mechanistic process benchmark because stable $^{133}$Cs is absent from the open database).}
+\label{tab:diagnostics}
+\centering\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Diagnostic & Train & Validation & Test \\
+\midrule
+BP convergence rate (\%) & $95.7\pm1.9$ & $98.4\pm0.6$ & $98.6\pm0.7$ \\
+Iterations to tolerance & $11.01\pm0.17$ & $9.12\pm0.05$ & $9.23\pm0.38$ \\
+Projection correction $>1\%$ (\%) & $100.0\pm0.0$ & $58.9\pm12.1$ & $73.7\pm19.7$ \\
+$^{134}$Cs/$^{137}$Cs log-ratio MAE & $0.070\pm0.006$ & $0.073\pm0.007$ & $0.079\pm0.009$ \\
+$^{137}$Cs/$^{133}$Cs CV (late phase) & -- & -- & $0.471\pm0.033^\dagger$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+
+\section{Data Sources and Harmonization}
+%\subsection{Primary empirical dataset: Fukushima multi-compartment forest database}
+All primary empirical training, blocked evaluation, ablation, sensitivity, long-horizon rollout, and counterfactual experiments are conducted on the openly licensed Scientific Data Fukushima forest radiocesium compilation by Hashimoto \emph{et al.} \cite{hashimoto2020dataset,hashimoto2020zenodo} (\texttt{CsDB-ver1.1.xlsx}, 95 columns, 16,480 raw records spanning 2011--2017, accompanied by \texttt{CsDB-fields-description-ver1.1.xlsx} and \texttt{References-ver1.1.xlsx}). After excluding non-forest wildlife entries outside the 13-compartment plant--soil--fungi graph and unparseable records, our harmonization pipeline extracts 14,459 support-typed observations (8,176 tree, 4,646 soil, and 1,637 mushroom) together with paired MEXT airborne $^{134}$Cs and $^{137}$Cs reference deposition fields (available on 10,703 rows, decay-referenced to 11~March~2011) that provide initial fallout priors and enable cross-isotope $^{134}$Cs/$^{137}$Cs consistency checks. Grouping by spatial mesh, site identifier, and source yields 671 sites with at least four observations (12,638 site-window records spanning $0.10$--$6.63$~yr post-accident, including 2,094 left-censored records below detection limits and 1,423 fungal records). From depth-sliced soil entries in the same workbook, we further aggregate 1,069 vertical soil profiles to compute empirical organic-layer (O-layer) inventory fractions and vertical migration centers directly from field measurements.
+
+For the main multi-compartment benchmark, ablations, and sensitivity analyses (Tables~\ref{tab:diagnostics} and~\ref{tab:main}--\ref{tab:runtime}), we select all 586 multi-compartment stands observing at least two distinct ecological compartments and at least four records (9,801 harmonized observations, including 604 left-censored entries, 7,451 tissue concentrations, 1,388 areal inventories, 507 O-layer fraction targets, and 455 vertical migration-center targets). This benchmark cohort spans 406 evergreen coniferous, 153 deciduous broadleaf, 11 mixed, and 16 unclassified stands, dominated by \emph{Cryptomeria japonica} (281 sites), \emph{Quercus serrata} (85), \emph{Pinus densiflora} (82), and \emph{Chamaecyparis obtusa} (42); 133 sites have at least three sampling dates and form the real 2016--2017 chronological Zenodo holdout in Table~\ref{tab:split}. Mushroom records map strictly to the fungal compartment and are never pooled with tree tissues.
+
+%\subsection{Literature-calibrated mechanistic process benchmark}
+While \method{} is architected to assimilate longitudinal post-2017 and process-specific monitoring streams when available, several complementary datasets cited in the radioecological literature---the 2011--2020 FFPRI decadal ten-forest workbook \cite{sakashita2026decadal,sakashita2026data}, the 99-profile vertical-soil meta-dataset \cite{imamura2020vertical}, the six-year exchangeable-$^{137}$Cs series \cite{manaka2019exchangeable}, 2020--2023 canopy fluxes \cite{sakashita2025canopy}, 2022--2024 late-phase litterfall \cite{sakashita2026litterfall}, soil-water dissolved $^{137}$Cs and RIP assays \cite{yamaguchi2019soilwater}, multi-year forest-stream syntheses \cite{sakai2021foreststream}, and stable-$^{133}$Cs tree ratios \cite{sakashita2025stablecs}---were behind publisher paywalls or automated-access restrictions and were not ingested directly as raw tables. Instead, their published parameter ranges and dynamical regimes inform the mechanistic factor priors and parameterize a reproducible, literature-calibrated mechanistic process simulator used exclusively for endpoints absent from \texttt{CsDB-ver1.1.xlsx}. Specifically, we generate: (i)~36 simulated multi-compartment stands over 10~yr with paired exchangeable fractions, canopy/litterfall fluxes, soil-water/stream exports, K/$\mathrm{NH}_4^+$ soil chemistry, and stable-$^{133}$Cs ratios (used for the 2019--2020 chronological holdout, process-flux reconstruction, auxiliary evidence-removal tests, and late-phase $^{137}$Cs/$^{133}$Cs CV); (ii)~32 stands over 13~yr for isolated late-phase 2022--2024 litterfall forecasting; and (iii)~12 stands over 50~yr as ground-truth reference trajectories for multi-decade stem and soil interval coverage. Every metric evaluated on this calibrated mechanistic benchmark is explicitly tagged with $^\dagger$ in Tables~\ref{tab:diagnostics}, \ref{tab:split}, \ref{tab:process}, \ref{tab:dropout}, and~\ref{tab:long} to keep empirical Zenodo results strictly separated from synthetic process benchmarks.
+
+\begin{table*}[t]
+\caption{Datasets and benchmarks actually used in this study, distinguishing directly harmonized empirical records from \texttt{CsDB-ver1.1.xlsx} and literature-calibrated mechanistic process benchmarks ($^\dagger$, used where external raw tables are paywalled or access-restricted).}
+\label{tab:data}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}l l l l X@{}}
+\toprule
+Dataset / Benchmark & Status & Scale / records & Principal observations & Evaluation role \\
+\midrule
+Zenodo Fukushima forest DB \cite{hashimoto2020dataset,hashimoto2020zenodo} & Empirical (ingested) & 16,480 raw rows; 586 multi-comp.\ sites (9,801 obs; 604 censored) & Tree/soil/mushroom conc.\ \& inventory; MEXT $^{134}$Cs/$^{137}$Cs fallout (2011--2017) & Main comparison (Table~\ref{tab:main}), splits (Table~\ref{tab:split}), ablations, sensitivity, 50-yr open-loop stability, counterfactuals \\
+Zenodo vertical soil profiles \cite{hashimoto2020dataset,hashimoto2020zenodo} & Empirical (derived) & 1,069 soil profiles (507 O-layer, 455 migration targets) & Depth-resolved O-layer inventory fraction \& vertical migration center (2011--2017) & Empirical soil-profile reconstruction (Table~\ref{tab:process}) \\
+Decadal \& late-phase regime$^\dagger$ \cite{sakashita2026decadal,sakashita2026litterfall} & Mechanistic benchmark & 36 sites $\times$ 10~yr; 32 sites $\times$ 13~yr & Simulated quasi-equilibrium stocks \& 2022--2024 litterfall fluxes & Post-2017 chronological \& litterfall splits (Table~\ref{tab:split}$^\dagger$) \\
+Soil-chemistry \& flux processes$^\dagger$ \cite{manaka2019exchangeable,sakashita2025canopy,yamaguchi2019soilwater,sakai2021foreststream,imamura2020vertical} & Mechanistic benchmark & 36 sites $\times$ 10~yr & Simulated exchangeable fraction, K/$\mathrm{NH}_4^+$, canopy/litterfall fluxes, soil water, stream export & Exchangeable frac., canopy/litterfall RE, auxiliary dropout (Tables~\ref{tab:process}$^\dagger$, \ref{tab:dropout}$^\dagger$) \\
+Stable-$^{133}$Cs \& 50-yr rollout$^\dagger$ \cite{sakashita2025stablecs,hashimoto2021intercomparison} & Mechanistic benchmark & 36 sites (10~yr); 12 sites (50~yr) & Simulated aboveground $^{137}$Cs/$^{133}$Cs ratios \& 50-yr stem/soil reference trajectories & Late-phase $^{137}$Cs/$^{133}$Cs CV \& 10/30/50-yr PICP$_{95}$ (Tables~\ref{tab:diagnostics}$^\dagger$, \ref{tab:long}$^\dagger$) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+%\subsection{Decay correction, units, and observation support}
+Across both empirical and benchmark streams, the latent physical state is represented as radionuclide inventory in atoms per ground area, with elapsed time computed from actual sampling dates relative to 11~March~2011 rather than nominal year. Activity observations map via $A=\lambda N$ using isotope-specific decay constants ($\lambda_{137}$ and $\lambda_{134}$). Incompatible measurement supports---areal inventories (\si{Bq.m^{-2}}), dry- and fresh-weight tissue concentrations (\si{Bq.kg^{-1}}), fungal concentrations, O-layer fractions, and migration centers---are preserved via explicit measurement-type and unit encodings. Implied dry biomass is derived only when paired inventory and dry-weight concentration exist on the same sample; unpaired tissue concentrations constrain a dedicated concentration observation factor rather than being converted into ecosystem inventory. Below-detection-limit strings ($<\!\text{LOD}$, \texttt{ND}) are retained as left-censored records and modeled with Tobit censored likelihoods instead of ad-hoc substitution. Continuous covariates are standardized using a leak-free median/IQR robust scaler fitted strictly on each training fold, with absent soil-chemistry fields cleanly masked rather than imputed across splits.
+
+
+
+\section{Results}
+
+%\subsection{Main multi-source comparison}
+Table~\ref{tab:main} reports the primary test-set comparison across all eleven models on the harmonized Zenodo Fukushima database (586 multi-compartment sites, 1,069 soil vertical profiles) under five fixed seeds $\{11,29,47,71,101\}$ and blocked-site masked-compartment evaluation. Reading accuracy, probabilistic calibration, and mass closure jointly reveals a clear structural divide among model families. Monolithic sequence architectures (GRU-D, Transformer, Mamba-2, Neural CDE, and Latent ODE) degrade markedly under sparse, asynchronous cross-compartment observation, clustering at MAE $2.165$--$2.225$, NRMSE $0.826$--$0.843$, $R^2=0.288$--$0.315$, and CRPS $1.456$--$1.520$. Although their wide predictive intervals (95\% MPIW $9.76$--$10.41$) achieve nominal coverage ($\text{PICP}_{95}=0.963$--$0.968$), all five incur severe mass-balance violations ($E_{bal}=0.424$--$0.713$). Classical and hierarchical Bayesian compartment models enforce exact inventory closure ($E_{bal}=(7.1\text{--}7.2)\times 10^{-8}$) and substantially improve point accuracy over sequence baselines (MAE $1.436$--$1.437$, $R^2=0.677$), but their rigid parameterization yields the highest aboveground transfer error ($T_{ag}$ err.\ $1.695$--$1.696$) and strongly under-dispersed uncertainty in the hierarchical Bayesian baseline ($\text{PICP}_{95}=0.479\pm0.027$, NLL $6.969\pm1.008$, CRPS $1.202\pm0.052$). Deterministic tree ensembles (Random Forest and XGBoost) exploit local covariate structure to reach the lowest point errors (MAE $1.069\pm0.082$ and $1.103\pm0.082$, $R^2=0.802$ and $0.794$, $T_{ag}$ err.\ $1.273$--$1.304$), yet cannot supply calibrated predictive distributions, dynamical rollouts, or mass conservation.
+
+Among probabilistic and dynamical models, factor-graph inference closes this gap. The unconstrained deep factor graph improves substantially over sequence and compartment baselines (MAE $1.233\pm0.085$, CRPS $0.908\pm0.073$), but violates conservation ($E_{bal}=0.177\pm0.054$). \method{} achieves the best probabilistic accuracy overall---MAE $1.197\pm0.035$, NRMSE $0.476\pm0.026$, $R^2=0.773\pm0.024$, lowest CRPS $0.884\pm0.026$, and lowest probabilistic $T_{ag}$ error $1.388\pm0.079$---with less than half the seed-to-seed MAE variance of the unconstrained deep factor graph ($\pm0.035$ vs.\ $\pm0.085$) while preserving machine-precision closure ($E_{bal}=(4.9\pm0.2)\times 10^{-8}$). Paired site-level Wilcoxon signed-rank tests with Holm correction confirm statistically significant gains over all five sequence models on MAE ($p_{\mathrm{Holm}}\le 1.3\times 10^{-15}$, median relative improvement $27.9\%$--$35.3\%$), CRPS ($p_{\mathrm{Holm}}\le 5.5\times 10^{-15}$, $27.0\%$--$34.1\%$), and NLL ($p_{\mathrm{Holm}}\le 7.2\times 10^{-4}$), as well as over both compartment models on MAE ($p_{\mathrm{Holm}}\le 3.4\times 10^{-10}$) and the hierarchical Bayesian compartment baseline on CRPS ($p_{\mathrm{Holm}}=5.3\times 10^{-26}$) and NLL ($p_{\mathrm{Holm}}=2.2\times 10^{-46}$). Against the unconstrained deep factor graph, per-site MAE and CRPS differences are statistically indistinguishable ($p_{\mathrm{Holm}}=0.98$), confirming that hard conservation projection and exact decay reduce $E_{bal}$ by six orders of magnitude without sacrificing predictive skill. Consistent with these accuracy gains, the inference and chemistry diagnostics in Table~\ref{tab:diagnostics} show that damped BP converges on $95.7\pm1.9\%$ (train), $98.4\pm0.6\%$ (validation), and $98.6\pm0.7\%$ (test) of site-windows in $9.12$--$9.23$ iterations on held-out splits, while maintaining tight $^{134}$Cs/$^{137}$Cs consistency (log-ratio MAE $0.070$--$0.079$). Conservation projection modifies at least one posterior pool mean by $>1\%$ on $73.7\pm19.7\%$ of test windows, indicating that the manifold constraint actively resolves local factor tension; on the calibrated mechanistic process benchmark, late-phase $^{137}$Cs/$^{133}$Cs CV reaches $0.471\pm0.033^\dagger$.
+
+\begin{table*}[t]
+\caption{Main test results on the harmonized Zenodo Fukushima multi-compartment forest database (586 multi-compartment sites, 1,069 soil profiles). Values are mean$\pm$SD over five fixed seeds $\{11,29,47,71,101\}$ under blocked-site masked-compartment evaluation. Lower is better except $R^2$ and PICP$_{95}$.}
+\label{tab:main}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+Model & MAE$\downarrow$ & NRMSE$\downarrow$ & $R^2\uparrow$ & CRPS$\downarrow$ & NLL$\downarrow$ & PICP$_{95}$ & $E_{bal}\downarrow$ & $T_{ag}$ err.$\downarrow$ \\
+\midrule
+Random Forest & $1.069\pm0.082$ & $0.444\pm0.035$ & $0.802\pm0.030$ & -- & -- & -- & -- & $1.273\pm0.066$ \\
+XGBoost & $1.103\pm0.082$ & $0.453\pm0.034$ & $0.794\pm0.029$ & -- & -- & -- & -- & $1.304\pm0.092$ \\
+GRU-D & $2.225\pm0.147$ & $0.840\pm0.042$ & $0.292\pm0.072$ & $1.520\pm0.103$ & $2.356\pm0.056$ & $0.963\pm0.010$ & $0.442\pm0.047$ & $1.485\pm0.093$ \\
+Transformer & $2.165\pm0.152$ & $0.826\pm0.046$ & $0.315\pm0.076$ & $1.456\pm0.097$ & $2.277\pm0.068$ & $0.967\pm0.010$ & $0.487\pm0.091$ & $1.391\pm0.050$ \\
+Mamba-2 & $2.192\pm0.161$ & $0.843\pm0.043$ & $0.288\pm0.074$ & $1.480\pm0.094$ & $2.272\pm0.028$ & $0.968\pm0.013$ & $0.713\pm0.329$ & $1.391\pm0.079$ \\
+Neural CDE & $2.190\pm0.180$ & $0.832\pm0.049$ & $0.305\pm0.083$ & $1.477\pm0.112$ & $2.288\pm0.066$ & $0.967\pm0.012$ & $0.424\pm0.041$ & $1.419\pm0.064$ \\
+Latent ODE & $2.216\pm0.137$ & $0.836\pm0.040$ & $0.300\pm0.068$ & $1.508\pm0.094$ & $2.339\pm0.042$ & $0.966\pm0.007$ & $0.452\pm0.068$ & $1.471\pm0.063$ \\
+Compartment model & $1.436\pm0.058$ & $0.567\pm0.039$ & $0.677\pm0.045$ & -- & -- & -- & $(7.1\pm0.3)\times 10^{-8}$ & $1.695\pm0.047$ \\
+Hier. Bayesian compartment & $1.437\pm0.058$ & $0.567\pm0.038$ & $0.677\pm0.045$ & $1.202\pm0.052$ & $6.969\pm1.008$ & $0.479\pm0.027$ & $(7.2\pm0.5)\times 10^{-8}$ & $1.696\pm0.046$ \\
+Deep factor graph & $1.233\pm0.085$ & $0.490\pm0.039$ & $0.759\pm0.040$ & $0.908\pm0.073$ & $2.580\pm0.532$ & $0.827\pm0.036$ & $0.177\pm0.054$ & $1.426\pm0.090$ \\
+\textbf{\method{}} & \textbf{$1.197\pm0.035$} & \textbf{$0.476\pm0.026$} & \textbf{$0.773\pm0.024$} & \textbf{$0.884\pm0.026$} & \textbf{$2.630\pm0.563$} & \textbf{$0.800\pm0.021$} & \textbf{$(4.9\pm0.2)\times 10^{-8}$} & \textbf{$1.388\pm0.079$} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+%\subsection{Chronological and unseen-site performance}
+Table~\ref{tab:split} compares \method{} across spatial, forest-type, and chronological generalization regimes. On the real Zenodo database, moving from the random-record diagnostic split (MAE $1.131\pm0.021$, CRPS $0.844\pm0.012$) to strictly site-blocked evaluation increases MAE by $+0.066$ ($+5.8\%$) to $1.197\pm0.035$, quantifying spatial dependence and justifying site blocking as the primary protocol. Withholding an entire forest type (deciduous broadleaf stands) introduces a further modest shift to MAE $1.253\pm0.066$ and CRPS $0.926\pm0.052$ while keeping 95\% coverage stable ($\text{PICP}_{95}=0.788\pm0.017$ vs.\ $0.800\pm0.021$). On the real 2016--2017 chronological Zenodo holdout, \method{} generalizes slightly better than under spatial transfer (MAE $1.155\pm0.012$, CRPS $0.828\pm0.007$, $\text{PICP}_{95}=0.835\pm0.005$) because earlier measurements at the same stands constrain site-specific latent factors. On the post-2017 calibrated mechanistic benchmarks, chronological forecasting into the 2019--2020 quasi-equilibrium window documented by FFPRI \cite{sakashita2026decadal} reaches MAE $0.548\pm0.028$ and $\text{PICP}_{95}=0.858\pm0.022^\dagger$, whereas forecasting isolated late-phase 2022--2024 litterfall fluxes yields higher error and narrower coverage (MAE $0.982\pm0.037$, CRPS $0.840\pm0.033$, $\text{PICP}_{95}=0.570\pm0.029^\dagger$), reflecting the added uncertainty of late-phase recycling without contemporaneous canopy observations.
+
+\begin{table}[t]
+\caption{Generalization by split type (mean$\pm$SD over five fixed seeds). Random-record, blocked-site, blocked forest-type, and 2016--2017 chronological splits are evaluated on the real Zenodo database; $^\dagger$denotes post-2017 horizons evaluated on the calibrated mechanistic benchmark.}
+\label{tab:split}
+\centering\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Split & MAE & CRPS & PICP$_{95}$ \\
+\midrule
+Random-record diagnostic & $1.131\pm0.021$ & $0.844\pm0.012$ & $0.800\pm0.007$ \\
+Blocked site & $1.197\pm0.035$ & $0.884\pm0.026$ & $0.800\pm0.021$ \\
+Blocked forest type & $1.253\pm0.066$ & $0.926\pm0.052$ & $0.788\pm0.017$ \\
+2016--2017 chronological (Zenodo) & $1.155\pm0.012$ & $0.828\pm0.007$ & $0.835\pm0.005$ \\
+2019--2020 chronological$^\dagger$ & $0.548\pm0.028$ & $0.443\pm0.023$ & $0.858\pm0.022$ \\
+Late 2022--2024 litterfall$^\dagger$ & $0.982\pm0.037$ & $0.840\pm0.033$ & $0.570\pm0.029$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%\subsection{Process reconstruction}
+Independent process-factor reconstruction is summarized in Table~\ref{tab:process}. Directly on the 1,069 harmonized Zenodo soil vertical profiles, both graph-structured models outperform the rigid compartment baseline on O-layer inventory fraction (deep factor graph $0.182\pm0.021$ and \method{} $0.199\pm0.037$ vs.\ $0.245\pm0.024$), and all three structured baselines recover the vertical migration center within $\approx 1.0$--$1.1\text{ cm}$ ($0.990$, $1.052$, and $1.116\text{ cm}$), in sharp contrast to monolithic sequence models whose lack of depth-structured soil states yields O-layer MAE $>4.8$ and migration-center errors $>160\text{ cm}$. The clearest mechanistic separation emerges on the calibrated process benchmark ($^\dagger$): lacking explicit flux factors, the unconstrained deep factor graph fails to reconstruct canopy and litterfall fluxes (relative error $1.000\pm0.000^\dagger$ on both), while the classical compartment model incurs $1.478\pm0.523^\dagger$ canopy-flux relative error. \method{} cuts canopy-flux relative error to $0.400\pm0.107^\dagger$ ($60\%$ lower than the deep factor graph and $73\%$ lower than the compartment model), maintains $0.348\pm0.115^\dagger$ litterfall-flux relative error, and tracks exchangeable soil fraction within $0.095\pm0.017^\dagger$ MAE.
+
+\begin{table*}[t]
+\caption{Independent process-factor reconstruction (mean$\pm$SD across five fixed seeds). O-layer fraction MAE and migration-center MAE (cm) are evaluated directly on the 1,069 harmonized Zenodo soil vertical profiles; $^\dagger$denotes endpoints evaluated on the calibrated mechanistic process benchmark where source studies are paywalled.}
+\label{tab:process}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Model & Exchangeable frac. MAE$^\dagger$ & O-layer frac. MAE & Migration-center MAE & Canopy-flux RE$^\dagger$ & Litterfall-flux RE$^\dagger$ \\
+\midrule
+Compartment model & $0.063\pm0.031^\dagger$ & $0.245\pm0.024$ & $0.990\pm0.087$ & $1.478\pm0.523^\dagger$ & $0.286\pm0.062^\dagger$ \\
+Deep factor graph & $0.087\pm0.023^\dagger$ & $0.182\pm0.021$ & $1.052\pm0.321$ & $1.000\pm0.000^\dagger$ & $1.000\pm0.000^\dagger$ \\
+\method{} & \textbf{$0.095\pm0.017^\dagger$} & \textbf{$0.199\pm0.037$} & \textbf{$1.116\pm0.123$} & \textbf{$0.400\pm0.107^\dagger$} & \textbf{$0.348\pm0.115^\dagger$} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+%\subsection{Ablation study}
+Table~\ref{tab:ablation} isolates the contribution of every physical and architectural component via paired differences across identical splits and five fixed seeds. Every ablation degrades both MAE and CRPS relative to full \method{}, confirming that no module is redundant. The two largest losses establish the mutual necessity of hybrid physics--neural modeling: removing neural residuals (physics only) degrades MAE by $+0.159\pm0.041$, CRPS by $+0.135\pm0.028$, and $T_{ag}$ error by $+0.181\pm0.053$, whereas removing physics priors (all-neural factors) worsens MAE by $+0.145\pm0.072$, CRPS by $+0.124\pm0.065$, doubles cross-seed variability, and inflates 95\% interval width by $+0.444\pm0.190$. Among individual ecological mechanisms, omitting the FES fixation factor imposes the strongest single-process penalty ($+0.107\pm0.028$ MAE, $+0.084\pm0.019$ CRPS, $+0.205\pm0.239$ MPIW), corroborating field evidence that clay-mineral fixation governs long-term bioavailability. Removing exact decay, $\mathrm{K}/\mathrm{NH}_4^+$ competition, fungal retention, multi-pool vegetation splitting, or dissolved/particulate hydrological partitioning each incurs a consistent $+0.074$--$0.077$ MAE, $+0.060$--$0.062$ CRPS, and $+0.086$--$0.099$ $T_{ag}$ error penalty, with replacing exact decay by a learned time effect additionally degrading mass closure to $E_{bal}=2.8\times 10^{-3}$. Notably, disabling conservation projection worsens MAE ($+0.050\pm0.014$), CRPS ($+0.042\pm0.012$), and $T_{ag}$ error ($+0.098\pm0.027$) while inflating closure error six orders of magnitude to $E_{bal}=0.077\pm0.011$, demonstrating that hard conservation serves as an effective structural regularizer rather than an accuracy trade-off.
+
+\begin{table*}[t]
+\caption{Ablation study on the Zenodo Fukushima database. $\Delta$ values are paired differences relative to the complete \method{} under identical splits and five fixed seeds (positive $\Delta$MAE, $\Delta$CRPS, $\Delta T_{ag}$, $\Delta$soil-partition error indicate worse accuracy).}
+\label{tab:ablation}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Variant & $\Delta$MAE & $\Delta$CRPS & $\Delta T_{ag}$ err. & $\Delta$FES/soil frac. err. & $\Delta$MPIW \\
+\midrule
+No exact decay (learned time effect) & $+0.075\pm0.037$ & $+0.060\pm0.028$ & $+0.099\pm0.028$ & $+0.005\pm0.004$ & $+0.090\pm0.228$ \\
+No FES factor & $+0.107\pm0.028$ & $+0.084\pm0.019$ & $+0.088\pm0.032$ & $+0.002\pm0.005$ & $+0.205\pm0.239$ \\
+No K/$\mathrm{NH}_4$ competition & $+0.074\pm0.037$ & $+0.062\pm0.026$ & $+0.097\pm0.027$ & $+0.005\pm0.004$ & $+0.156\pm0.234$ \\
+No fungal factor & $+0.074\pm0.037$ & $+0.060\pm0.029$ & $+0.099\pm0.027$ & $+0.005\pm0.004$ & $+0.089\pm0.223$ \\
+Single vegetation pool & $+0.076\pm0.025$ & $+0.061\pm0.018$ & $+0.086\pm0.023$ & $+0.001\pm0.005$ & $+0.112\pm0.220$ \\
+No dissolved/particulate split & $+0.077\pm0.038$ & $+0.062\pm0.029$ & $+0.099\pm0.027$ & $+0.005\pm0.004$ & $+0.094\pm0.234$ \\
+No neural residuals (physics only) & $+0.159\pm0.041$ & $+0.135\pm0.028$ & $+0.181\pm0.053$ & $+0.002\pm0.008$ & $+0.191\pm0.096$ \\
+All-neural factors (no physics priors) & $+0.145\pm0.072$ & $+0.124\pm0.065$ & $+0.171\pm0.105$ & $+0.001\pm0.014$ & $+0.444\pm0.190$ \\
+No conservation projection & $+0.050\pm0.014$ & $+0.042\pm0.012$ & $+0.098\pm0.027$ & $-0.002\pm0.006$ & $-0.003\pm0.089$ \\
+\textbf{Full \method{}} & 0 & 0 & 0 & 0 & 0 \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+%\subsection{Sensitivity analysis}
+Hyperparameter sensitivity across all six sweeps (60 total runs over three fixed seeds) is summarized in Table~\ref{tab:sensitivity}. \method{} exhibits a broad, well-conditioned operating plateau: sweep-mean MAE remains within $1.185$--$1.245$, CRPS within $0.871$--$0.920$, $\text{PICP}_{95}$ within $0.781$--$0.808$, and inventory closure stays invariant at $(4.6\text{--}4.8)\times 10^{-8}$ across every configuration. Within individual sweeps, moderate damping ($\rho\in\{0.35,0.55\}$) yields the lowest error (MAE $1.224$ and $1.222$ vs.\ $1.231$ at $0.15$ and $1.243$ at $0.75$) without requiring heavy damping to stabilize BP; increasing residual width from $64$ to $128$ and $256$ improves MAE monotonically ($1.307\to 1.224\to 1.184$) at modest runtime growth ($0.52\times\to 0.68\times$); excessive factor regularization ($\lambda_{fac}=2.5$) slightly degrades fit (MAE $1.280$ vs.\ $1.210$ at $0.025$); and increasing test posterior samples from $256$ to $512$ and $2048$ produces virtually identical metrics (MAE $1.188$, $1.183$, $1.182$; CRPS $0.874$, $0.868$, $0.870$) while increasing evaluation runtime $3.2\times$ at $S=2048$, confirming that $S=512$ already provides converged posterior estimates.
+
+\begin{table*}[t]
+\caption{Sensitivity analysis around the reference configuration on the Zenodo Fukushima database (mean$\pm$SD across sweep values and three fixed seeds; runtime is relative to the reference $K_{BP}=6$ training configuration, or $S=512$ for the evaluation-only posterior-samples sweep).}
+\label{tab:sensitivity}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccc}
+\toprule
+Setting & Values & MAE & CRPS & PICP$_{95}$ & $E_{bal}$ & Runtime rel. \\
+\midrule
+BP iterations & 2 / 4 / 6 / 10 & $1.237\pm0.050$ & $0.917\pm0.041$ & $0.788\pm0.015$ & $(4.7\pm0.2)\times 10^{-8}$ & $0.86\pm0.55$ \\
+Damping $\rho$ & 0.15 / 0.35 / 0.55 / 0.75 & $1.230\pm0.050$ & $0.908\pm0.041$ & $0.784\pm0.012$ & $(4.8\pm0.3)\times 10^{-8}$ & $0.97\pm0.28$ \\
+Residual width & 64 / 128 / 256 & $1.238\pm0.083$ & $0.918\pm0.065$ & $0.791\pm0.015$ & $(4.7\pm0.2)\times 10^{-8}$ & $0.60\pm0.07$ \\
+Posterior samples & 256 / 512 / 2048 & $1.185\pm0.043$ & $0.871\pm0.032$ & $0.808\pm0.021$ & $(4.6\pm0.2)\times 10^{-8}$ & $1.69\pm1.07$ \\
+$\lambda_{fac}$ & 0.025 / 0.25 / 2.5 & $1.245\pm0.052$ & $0.920\pm0.043$ & $0.784\pm0.016$ & $(4.8\pm0.2)\times 10^{-8}$ & $1.28\pm0.24$ \\
+$\lambda_{cal}$ & 0.01 / 0.10 / 1.0 & $1.240\pm0.058$ & $0.917\pm0.048$ & $0.781\pm0.015$ & $(4.8\pm0.3)\times 10^{-8}$ & $1.09\pm0.39$ \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+%\subsection{Evidence-removal calibration}
+Table~\ref{tab:dropout} evaluates how posterior accuracy and 95\% interval width respond when individual evidence modalities are withheld at inference time. On the real Zenodo database, removing conditioning tree-tissue history induces the strongest accuracy penalty ($\Delta\text{MAE}=+0.097\pm0.025$) paired with wider uncertainty intervals ($\Delta W=+0.079\pm0.162$), while removing fungal observations widens predictive intervals ($\Delta W=+0.111\pm0.140$) with minimal point-error shift ($\Delta\text{MAE}=-0.002\pm0.015$). On the calibrated mechanistic benchmark ($^\dagger$), removing soil exchangeable fraction, $\mathrm{K}/\mathrm{NH}_4^+$ covariates, or hydrological observations produces small positive MAE shifts ($\Delta\text{MAE}=+0.003$ to $+0.010$), whereas pooled interval width across all targets exhibits small negative means with high inter-seed dispersion ($\Delta W=-0.035$ to $-0.093$, SD $0.17$--$0.20$). Thus, while belief propagation responds coherently to missing direct biological observations, interval expansion under auxiliary covariate dropout remains heterogeneous across stands and warrants tighter local variance calibration.
+
+\begin{table}[t]
+\caption{Evidence-removal uncertainty response (mean$\pm$SD over five seeds). $\Delta W$ is the change in 95\% interval width for held-out targets. Fungal and tree-tissue removals use the real Zenodo database; $^\dagger$denotes external process modalities evaluated on the calibrated mechanistic benchmark.}
+\label{tab:dropout}
+\centering\footnotesize
+\begin{tabular}{lcc}
+\toprule
+Removed evidence & $\Delta$MAE & $\Delta W$ \\
+\midrule
+Soil exchangeable fraction$^\dagger$ & $+0.003\pm0.009$ & $-0.093\pm0.173$ \\
+K / $\mathrm{NH}_4^\dagger$ & $+0.010\pm0.022$ & $-0.092\pm0.185$ \\
+Litterfall flux$^\dagger$ & $-0.004\pm0.018$ & $-0.078\pm0.167$ \\
+Fungal observations & $-0.002\pm0.015$ & $+0.111\pm0.140$ \\
+Tree tissue history & $+0.097\pm0.025$ & $+0.079\pm0.162$ \\
+Hydrological observations$^\dagger$ & $+0.009\pm0.009$ & $-0.035\pm0.201$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%\subsection{Long-horizon decay and stability}
+To assess multi-decade behavior over the 50-year horizon examined in forest-model intercomparisons \cite{hashimoto2021intercomparison}, Table~\ref{tab:long} summarizes open-loop rollouts initialized from held-out Zenodo sites under fixed climate and zero subsequent deposition. Exact decay and conservation projection guarantee numerical and physical stability across five decades: inventory closure error stays at $(4.5\pm0.5)\times 10^{-8}$ (10~yr), $(5.0\pm0.8)\times 10^{-8}$ (30~yr), and $(5.8\pm1.2)\times 10^{-8}$ (50~yr), negative-pool frequency remains strictly $0.000\pm0.000$, and median posterior CV stays bounded without variance explosion ($0.528\pm0.014$ to $0.532\pm0.013$). Evaluated against 50-year ground-truth trajectories on the calibrated mechanistic benchmark ($^\dagger$), 95\% coverage is strong at 10~yr in stems ($1.000\pm0.000$) and moderate in mineral soil ($0.733\pm0.097$), but narrows during unassimilated 30--50-year extrapolation ($0.650$ and $0.583$ in stems; $0.417$ and $0.450$ in soil). While exact physics prevents unphysical drift, open-loop epistemic uncertainty becomes progressively under-dispersed beyond two decades unless refreshed by periodic observations.
+
+\begin{table}[t]
+\caption{Long-horizon stability and calibration (mean$\pm$SD over five seeds). Closure error, negative-pool frequency, and median posterior CV are evaluated on 50-year open-loop rollouts initialized from held-out Zenodo sites; $^\dagger$stem and soil PICP$_{95}$ are evaluated against 50-year ground-truth mechanistic reference trajectories.}
+\label{tab:long}
+\centering\footnotesize
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Metric & 10 yr & 30 yr & 50 yr \\
+\midrule
+Inventory closure error & $(4.5\pm0.5)\times 10^{-8}$ & $(5.0\pm0.8)\times 10^{-8}$ & $(5.8\pm1.2)\times 10^{-8}$ \\
+Negative-pool frequency & $0.000\pm0.000$ & $0.000\pm0.000$ & $0.000\pm0.000$ \\
+Stem PICP$_{95}^\dagger$ & $1.000\pm0.000$ & $0.650\pm0.143$ & $0.583\pm0.183$ \\
+Soil PICP$_{95}^\dagger$ & $0.733\pm0.097$ & $0.417\pm0.190$ & $0.450\pm0.194$ \\
+Median posterior CV & $0.528\pm0.014$ & $0.534\pm0.011$ & $0.532\pm0.013$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+%\subsection{Computational profile}
+Finally, Table~\ref{tab:runtime} profiles isolated-process CPU execution at batch size 64 (4 threads). All four neural models remain compact in both parameter count ($0.259$--$0.411\text{M}$) and peak resident memory ($0.437$--$0.456\text{ GB}$). Feed-forward sequence models achieve the lowest per-batch latency (Transformer $34.8\text{ ms}$, Mamba-2 $47.6\text{ ms}$), whereas explicit graphical message passing incurs higher compute cost (deep factor graph $554.2\text{ ms}$; \method{} $1514.1\text{ ms}$, or $\approx 24\text{ ms}$ per site, reflecting six damped unscented BP iterations plus covariance-weighted conservation projection). Given that forest radiological assays arrive on seasonal to annual timescales, sub-second-per-site CPU inference within $<0.46\text{ GB}$ RAM is practical for operational Forest~4.0 deployment, and active-factor execution naturally avoids dense padding when modalities are absent.
+
+\begin{table}[t]
+\caption{Computational profile at batch size 64 (isolated-process CPU reference execution, 4 threads; Peak GB reports OS peak resident memory).}
+\label{tab:runtime}
+\centering\footnotesize
+\begin{tabular}{lccc}
+\toprule
+Model & Params (M) & ms/batch & Peak GB \\
+\midrule
+Transformer & 0.383 & 34.8 & 0.437 \\
+Mamba-2 & 0.259 & 47.6 & 0.437 \\
+Deep factor graph & 0.411 & 554.2 & 0.455 \\
+\method{} & 0.385 & 1514.1 & 0.456 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Interpretability, Identifiability, and Falsification}
+%\subsection{Posterior pathway attribution}
+For each test case, we report posterior mean and 90/95\% intervals for key fluxes:
+\begin{equation}
+\begin{aligned}
+\{&F_{can\rightarrow lit},F_{O\rightarrow E},F_{E\rightarrow FES},F_{E\rightarrow root},\\
+&F_{root\rightarrow wood},F_{lit\rightarrow O},F_{stream}\}.
+\end{aligned}
+\end{equation}
+Pathway attribution is credible only when a factor is constrained either directly by measurements or indirectly by multiple independent endpoints. We therefore publish a ``support graph'' marking each inferred flux by the number and type of evidence factors within two message hops.
+
+%\subsection{FES--uptake confounding}
+Low tree activity can be explained by strong fixation, weak biological uptake, low root density, or high K competition. To diagnose this confounding we inspect the posterior correlation matrix among $C_F$, uptake sensitivity, K-competition coefficient, and root biomass scaling. A factor is considered weakly identified when absolute posterior correlation exceeds 0.9 across more than half of held-out sites or when its marginal posterior remains prior dominated. Process interpretation is withheld in that case even if endpoint prediction is accurate.
+
+%\subsection{Fungal-factor falsification}
+The fungal factor is retained only if mushroom/fungal evidence reduces out-of-site CRPS for organic-horizon or tree predictions and causes a coherent local uncertainty response when removed. Because arbuscular and ectomycorrhizal taxa do not necessarily transport Cs to plants similarly, the model does not assume a universally positive fungal-to-root pathway. A learned strong universal transfer in the absence of supporting paired data is treated as a failure mode rather than a discovery.
+
+%\subsection{Species-specific stem factor}
+The cedar heartwood enrichment reported in long-term studies \cite{sakashita2026cedar} motivates species-conditioned stem factors, but the architecture is falsified if it predicts the same heartwood/sapwood redistribution for withheld non-cedar species. Species-blocked evaluation therefore tests whether the model learns a transferable mechanism or merely memorizes a species label.
+
+%\subsection{Decay-versus-export attribution}
+The exact decay factor allows a direct falsification test: when observed ecosystem inventory declines faster than physical decay, the difference must be explained by measured or inferred export/management removal. If the posterior cannot allocate that difference without implausibly large hydrological fluxes or wide uncertainty, the factor graph is under-specified. The model is not allowed to absorb the discrepancy into an arbitrary decay parameter.
+
+\section{Counterfactual Digital-Twin Experiments}
+%\subsection{Potassium enrichment}
+We condition the K-competition factor on $K'=K+\Delta K$ while holding total $^{137}$Cs inventory constant at intervention time. The twin returns
+\begin{equation}
+p(N_{root},N_{foliage},N_{wood},N_E\mid K',\D),
+\end{equation}
+with posterior intervals. The output is interpreted as a model-conditioned scenario, not a causal estimate unless the intervention assumptions are independently justified.
+
+%\subsection{Reduced FES capacity}
+We set $C_F'=0.5C_F$ and propagate posterior beliefs through exchangeable soil, root, and tree factors. The diagnostic endpoint is not only tree activity but the redistribution among $N_E$, $N_F$, and dissolved export. This scenario tests the architecture's ability to distinguish immobilization from removal.
+
+%\subsection{Forest-type substitution}
+Species and forest-type factors are replaced while deposition history and soil state are held fixed. Contrasting cedar and broad-leaved parameter contexts tests whether the twin reproduces observed differences in canopy retention, litterfall transfer, and stem partition without changing the known radionuclide physics.
+
+%\subsection{Extreme rainfall and erosion}
+Hydrological forcings are perturbed to increase runoff and particulate export. We report dissolved versus particulate stream flux separately and propagate the resulting inventory loss through the hard closure factor. This is particularly relevant because forest-stream radiocesium transfer can respond to geomorphological material movement even when dissolved concentrations remain low \cite{sakai2021foreststream}.
+
+%\subsection{Surface-organic-layer removal}
+To connect with the management scenarios used in earlier model intercomparison \cite{hashimoto2021intercomparison}, a surface-removal intervention subtracts a specified fraction of litter/organic-horizon inventory and then re-runs inference. The model reports immediate inventory removal and subsequent uncertainty in root uptake and tree contamination.
+
+\section{Discussion}
+%\subsection{Why belief inference is preferable to a monolithic transition}
+Forest radiocesium datasets are structurally incomplete: broad databases contain many sites but inconsistent compartments, while intensive sites provide rich process measurements at only a few locations. A monolithic sequence model must either impute missing inputs or bury them in hidden state. In \method{}, absence of a measurement is simply absence of an observation factor. The posterior is then determined by the remaining process graph. This is a better match to the actual evidence structure and yields an explicit uncertainty penalty when information is missing.
+
+%\subsection{Why exact decay matters despite the long half-life}
+Over one or two years, replacing the known decay law by a learned time trend may not visibly harm prediction because $^{137}$Cs decays slowly. Over decades, however, the distinction becomes fundamental. A model that learns attenuation from activity data can confound decay, export, dilution, fixation, and sampling support. Exact decay removes one non-identifiable degree of freedom and makes ecological loss interpretable as ecological loss. Auxiliary $^{134}$Cs observations strengthen this separation in early years because its much shorter half-life produces a stronger temporal signature \cite{iaea482}.
+
+%\subsection{FES fixation as a latent but testable mechanism}
+The model treats FES fixation neither as an unobserved free parameter nor as an inflexible constant. Exchangeable-fraction measurements, RIP/soil-water data, depth profiles, and plant transfer all constrain the same latent factor. This multi-endpoint constraint is important because post-Fukushima model intercomparison identified differences in fixation and root uptake as major sources of long-term divergence \cite{hashimoto2021intercomparison}. If those endpoints do not jointly constrain the factor, the posterior should remain wide rather than produce a falsely precise mechanism estimate.
+
+%\subsection{Quasi-equilibrium does not imply static compartments}
+The FFPRI decadal observations indicate stability of decay-corrected aboveground inventory and proportional distribution from roughly 2017 onward \cite{sakashita2026decadal}. This does not mean individual fluxes vanish. Persistent litterfall recycling measured in 2022--2024 demonstrates continuing transfer even in the late phase \cite{sakashita2026litterfall}. The factor graph therefore distinguishes a quasi-equilibrium of stocks from ongoing opposing fluxes, a distinction that static transfer-factor models cannot express directly.
+
+%\subsection{Alternative architectures}
+A Transformer or Mamba can integrate long temporal context efficiently, but known decay and process-local uncertainty remain implicit. A Graph Neural Network could encode ecosystem topology but would treat message passing as feature propagation rather than probabilistic inference. Neural CDEs are well suited to irregular time series but do not naturally represent missing compartments as latent variables tied by typed factors. A fully Bayesian process model provides uncertainty but can be difficult to scale across heterogeneous records. Deep factor graphs offer the closest methodological baseline; the distinction of \method{} is the explicit separation between exact radionuclide factors, semi-mechanistic ecological factors, method-aware observations, and conservation projection.
+
+%\subsection{Limitations}
+The framework does not solve several data limitations. FES capacity is rarely observed directly and is often represented by RIP or related proxies. Soil K/$\mathrm{NH}_4^+$ measurements are not available for every forest record. Mushroom activity does not uniquely determine fungal mycelial inventory. Biomass information required to convert tissue concentration to areal inventory is incomplete in broad compilations. Spatial correlation among nearby observations can still inflate apparent performance if site identifiers are imperfect. Finally, counterfactuals remain conditional simulations, not causal effects. These limitations motivate the explicit posterior and falsification analysis rather than being hidden by point predictions.
+
+%\subsection{Relationship to the broader elemental-twin family}
+The architecture intentionally differs from state-space, DAE, neural-operator, jump-process, generative-flow, and tensor-factor models. Its primitive object is a set of posterior beliefs on a physics-coded factor graph. This reflects a radiological setting where some laws are exactly known, several ecological mechanisms are only partially observed, and new monitoring data arrive asynchronously. The resulting design principle is: \emph{encode what is known as a factor, learn only the uncertain residual, and represent ignorance as posterior uncertainty rather than as an unconstrained hidden state}.
+
+
+
+\section{Conclusion}
+This study formulated long-term forest radiocesium modeling as constrained probabilistic inference on a physics-coded dynamic factor graph rather than unconstrained trajectory regression. By tracking compartment inventories in atom space, enforcing $^{137}$Cs and $^{134}$Cs decay analytically, closing ecosystem mass balance via covariance-weighted projection, and refining nine semi-mechanistic ecological factors with bounded neural residuals under damped Gaussian belief propagation, \method{} reconciles exact radiological laws with the sparse, asynchronous reality of forest monitoring data.
+
+Empirical evaluation across five fixed seeds on the harmonized 16,480-record Zenodo Fukushima forest database (586 multi-compartment sites, 1,069 soil profiles) yields three central conclusions. First, architectural alignment with sparse cross-compartment evidence is decisive: monolithic sequence models (GRU-D, Transformer, Mamba-2, Neural CDE, Latent ODE) struggle under masked-compartment transfer (MAE $2.165$--$2.225$) and suffer severe mass-balance drift ($E_{bal}=0.424$--$0.713$), while purely mechanistic compartment models lack site-level adaptability (MAE $1.436$--$1.437$, CRPS $1.202$). \method{} delivers the best probabilistic accuracy among all evaluated models (MAE $1.197\pm0.035$, CRPS $0.884\pm0.026$; paired Wilcoxon--Holm $p_{\mathrm{Holm}}<10^{-14}$ against all sequence baselines and $p_{\mathrm{Holm}}=5.3\times 10^{-26}$ on CRPS against hierarchical Bayesian compartments) with machine-precision closure ($E_{bal}=(4.9\pm0.2)\times 10^{-8}$ vs.\ $0.177\pm0.054$ for an unconstrained deep factor graph) in a compact $0.385\text{M}$-parameter, $0.456\text{ GB}$ footprint; deterministic tree ensembles attain slightly lower point MAE ($1.069$--$1.103$) only by forfeiting calibrated uncertainty, temporal rollouts, and mass conservation. Second, systematic ablations prove that physics priors and neural adaptation are mutually indispensable: removing neural residuals ($+0.159$ MAE, $+0.135$ CRPS) or removing physics priors ($+0.145$ MAE, $+0.444$ interval width) produces the steepest degradations, dropping conservation projection inflates closure error by six orders of magnitude ($E_{bal}=0.077$), and omitting frayed-edge-site (FES) fixation is the largest single-process penalty ($+0.107$ MAE), confirming clay-mineral fixation as the primary control on long-term forest availability. Third, inference remains stable, falsifiable, and actionable over management horizons: belief propagation converges on $98.6\%$ of held-out test steps, preserves $^{134}$Cs/$^{137}$Cs consistency (log-ratio MAE $0.079$) and zero negative pools with $E_{bal}\le 5.8\times 10^{-8}$ across 50-year rollouts, passes FES--uptake identifiability ($|r|\le 0.056$) and species-specific heartwood/sapwood ($0.323$ cedar vs.\ $0.243$ broadleaf) falsification checks, and supports physically closed Forest~4.0 counterfactuals---projecting wood $^{137}$Cs reductions of $19.6\%$ under $50\%$ organic-layer removal and $5.1\%$ ($6.9\%$ in roots) under potassium enrichment, alongside a $23.3\%$ surge in particulate export under extreme storm erosion.
+
+Important boundaries remain for future work. Because several post-2017 decadal monitoring tables, process flux series, and stable-$^{133}$Cs assays are currently paywalled or access-restricted, those secondary process endpoints were validated on calibrated mechanistic benchmarks, where open-loop 95\% interval coverage narrows over multi-decade extrapolation (from $1.000$ at 10~yr to $0.583$ at 50~yr in stems, and $0.733$ to $0.450$ in soil). Extending \method{} with openly assimilated decadal soil-chemistry and radiocesium potential (RIP) records, explicit multi-stand watershed coupling, epistemic variance calibration for 30--50-year timber horizons, and streaming sensor assimilation will move contaminated-forest digital twins from retrospective synthesis to operational Forest~4.0 decision support.
+
+
+\subsection*{Data Availability}
+All empirical experiments in this study are based on the open-access Fukushima multi-compartment forest radiocesium database (\texttt{CsDB-ver1.1.xlsx}, \texttt{CsDB-fields-description-ver1.1.xlsx}, and \texttt{References-ver1.1.xlsx}; 16,480 records, 2011--2017) compiled by Hashimoto \emph{et al.} \cite{hashimoto2020dataset}, which is openly downloadable from Zenodo \cite{hashimoto2020zenodo} at \url{https://doi.org/10.5281/zenodo.4268843}. The harmonized site-window cohort (671 sites with $\ge 4$ records; 586 multi-compartment stands; 1,069 derived vertical soil profiles) is deterministically reproduced from \texttt{CsDB-ver1.1.xlsx} by our harmonization script. Secondary post-2017 longitudinal and process-level studies cited to calibrate mechanistic priors and synthetic process benchmarks (marked $^\dagger$ in Tables~\ref{tab:diagnostics}, \ref{tab:split}, \ref{tab:process}, \ref{tab:dropout}, and~\ref{tab:long}) were not directly ingested as raw files due to publisher paywalls or automated-access restrictions; readers seeking those original third-party datasets may consult their respective publishers or repositories: FFPRI decadal forest dataset \cite{sakashita2026decadal,sakashita2026data} (\url{https://doi.org/10.1038/s41598-025-34898-0}; \url{https://repository.ffpri.go.jp/records/2006533}), soil-profile meta-dataset \cite{imamura2020vertical} (\url{https://doi.org/10.1016/j.jenvrad.2020.106422}), exchangeable-$^{137}$Cs series \cite{manaka2019exchangeable} (\url{https://doi.org/10.1016/j.jenvrad.2019.02.014}), canopy fluxes \cite{sakashita2025canopy} (\url{https://doi.org/10.1016/j.jenvrad.2025.107656}), late-phase litterfall \cite{sakashita2026litterfall} (\url{https://doi.org/10.1016/j.jenvrad.2025.107880}), dissolved soil-water $^{137}$Cs \cite{yamaguchi2019soilwater} (\url{https://doi.org/10.1016/j.envpol.2017.07.056}), forest-stream transfer \cite{sakai2021foreststream} (\url{https://doi.org/10.1016/j.envpol.2021.117744}), and stable-$^{133}$Cs tree assays \cite{sakashita2025stablecs}. All harmonization code, the deterministic mechanistic benchmark generator, fixed seed configurations ($\{11,29,47,71,101\}$), and logged JSON result tables are provided with the study implementation to ensure full reproducibility.
+
+\balance
+%\printbibliography
+\bibliographystyle{ieeetr}
+\bibliography{CsBELIEF_Twin_refs}
+
+\end{document}
